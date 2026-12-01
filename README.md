@@ -151,7 +151,7 @@ For development, run `npm run typecheck`, `npm test -- --run`, and `npm run buil
 - **`urlAdapter`** (object): Defaults to the Mosaico-compatible `/img` endpoint. Supply an adapter with `fromSrc`, `toSrc`, and optionally `defaultPrefix` for another image service. The demos load `urladapters.js` and pass objects such as `urlAdapters.cloudimage`.
 - **`urlPrefix`** (string): URL prefix for image transformations
 - **`urlPostfix`** (string): URL postfix/suffix for image transformations
-- **`urlOriginal`** (string): Original image URL before transformations
+- **`urlOriginal`** (string): Original image URL before transformations. Relative paths resolve against the document base URL. Legacy adapter values such as `cdn.example.com/photo.jpg` use HTTP. Prefix a relative directory containing a dot with `./` to distinguish it from a hostname.
 
 ### UI Options
 

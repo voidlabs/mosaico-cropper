@@ -40,6 +40,27 @@ describe('Core-only entry', () => {
         expect(image.style.display).not.toBe('none');
     });
 
+    it.each([
+        ['/assets/photo.jpg', 'https://site.test/assets/photo.jpg'],
+        ['photo.jpg', 'https://site.test/mail/templates/photo.jpg'],
+        ['../photos/a.jpg', 'https://site.test/mail/photos/a.jpg'],
+        ['//cdn.test/a.jpg', 'https://cdn.test/a.jpg'],
+        ['cdn.test:8080/a.jpg', 'http://cdn.test:8080/a.jpg'],
+        ['data:image/png;base64,AAAA', 'data:image/png;base64,AAAA']
+    ])('preloads the decoded Mosaico original %s', (original, expected) => {
+        cropper.destroy();
+        const base = document.createElement('base');
+        base.href = 'https://site.test/mail/templates/';
+        document.head.prepend(base);
+        try {
+            image.src = '/img?method=resize&params=400&url=' + encodeURIComponent(original);
+            cropper = createMosaicoCropper(image);
+            expect(ImagePreloader.preload.mock.lastCall[0]).toBe(expected);
+        } finally {
+            base.remove();
+        }
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);

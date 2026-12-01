@@ -349,10 +349,10 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
     // CropModel will be initialized later with complete data
     let cropModel: CropModel;
 
-    let fullOriginalImgUrl = options.urlOriginal || (options.urlPrefix || '')+(options.urlPostfix || '');
-
-    // if the fullOriginalImgUrl doesn't have a scheme, prepend http:// (cloudimage likes this)
-    if (!fullOriginalImgUrl.match(/[a-z]+:/)) fullOriginalImgUrl = 'http://'+fullOriginalImgUrl;
+    const originalSrc = options.urlOriginal || (options.urlPrefix || '') + (options.urlPostfix || '');
+    // Legacy adapters can return an unqualified host followed by an image path.
+    const hostAndPath = /^(?:localhost|(?:[a-z0-9-]+\.)+[a-z0-9-]+|\[[0-9a-f:]+\])(?::\d+)?\//i;
+    const fullOriginalImgUrl = new URL(hostAndPath.test(originalSrc) ? 'http://' + originalSrc : originalSrc, imgEl.baseURI).href;
 
     function scale(): number;
     function scale(value: number): CropperInstance;
