@@ -29,6 +29,7 @@ export class CropperComponent {
         const begin = (event: Event) => {
             if (this.endGesture) return;
             const touch = event.type === 'touchstart';
+            if (!touch && (event as MouseEvent).button !== 0) return;
             const moveType = touch ? 'touchmove' : 'mousemove';
             const endType = touch ? 'touchend' : 'mouseup';
             const origin = this.getEventCoords(event);
@@ -41,6 +42,7 @@ export class CropperComponent {
                 move(event, (point.x - origin.x) * localX, (point.y - origin.y) * localY);
             };
             const finish = (event?: Event) => {
+                if (event && !touch && (event as MouseEvent).button !== 0) return;
                 doc.removeEventListener(moveType, onMove);
                 doc.removeEventListener(endType, finish);
                 if (touch) doc.removeEventListener('touchcancel', finish);

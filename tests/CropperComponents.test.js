@@ -63,6 +63,32 @@ describe('CropperComponents', () => {
         resize.destroy();
     });
 
+    it.each([
+        [CropperDraggable, 'updateCropContainerPanZoom'],
+        [CropperResizer, 'updateCropHeightInternal']
+    ])('accepts only primary mouse starts and releases', (Component, update) => {
+        const element = document.createElement('div');
+        const component = new Component(element);
+        component.initialize(mockCropModel, mockRootEl, mockMovingClassManager);
+        const target = component.handleElement ?? element;
+        const mouse = (target, type, button) => target.dispatchEvent(new MouseEvent(type, { button, cancelable: true }));
+        for (const button of [1, 2]) {
+            expect(mouse(target, 'mousedown', button)).toBe(true);
+            mouse(document, 'mousemove', 0);
+            mouse(document, 'mouseup', button);
+        }
+        expect(mockRootEl.focus).not.toHaveBeenCalled();
+        expect(mockCropModel[update]).not.toHaveBeenCalled();
+        mouse(target, 'mousedown', 0);
+        mouse(document, 'mouseup', 2);
+        mouse(document, 'mousemove', 0);
+        expect(mockCropModel[update]).toHaveBeenCalledTimes(1);
+        mouse(document, 'mouseup', 0);
+        mouse(document, 'mousemove', 0);
+        expect(mockCropModel[update]).toHaveBeenCalledTimes(1);
+        component.destroy();
+    });
+
     describe('CropperDraggable', () => {
         let draggable, mockElement;
         
