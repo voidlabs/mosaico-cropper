@@ -39,7 +39,7 @@ export class CropperDraggable extends CropperComponent {
                 deltaX: 0, deltaY: 0
             };
             
-            rootEl.focus();
+            rootEl.focus({ preventScroll: true });
         };
         
         // Event handler for drag move

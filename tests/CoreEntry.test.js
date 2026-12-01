@@ -593,6 +593,23 @@ describe('Core-only entry', () => {
         expect(root.classList.contains('cropper-moving')).toBe(false);
     });
 
+    it('takes focus without scrolling when a pan starts', () => {
+        cropper.scale(1.5);
+        const other = document.createElement('button');
+        container.append(other);
+        other.focus();
+        const root = container.querySelector('.mo-cropper');
+        const surface = root.querySelector('.outer-image-container');
+        const focus = vi.spyOn(root, 'focus');
+        const left = parseFloat(surface.style.left);
+        surface.dispatchEvent(new MouseEvent('mousedown', { clientX: 100, cancelable: true }));
+        expect(document.activeElement).toBe(root);
+        expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+        document.dispatchEvent(new MouseEvent('mousemove', { buttons: 1, clientX: 101 }));
+        expect(parseFloat(surface.style.left)).toBe(left + 1);
+        document.dispatchEvent(new MouseEvent('mouseup'));
+    });
+
     it('takes focus without scrolling on the first wheel zoom', () => {
         const other = document.createElement('button');
         container.append(other);
