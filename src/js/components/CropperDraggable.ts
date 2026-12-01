@@ -104,7 +104,7 @@ export class CropperDraggable extends CropperComponent {
         const clickHandler = () => {
             if (this.hasDragged) return;
             rootEl.focus();
-            movingClassManager.toggleMovingClass('click');
+            movingClassManager.setClickSelected();
         };
         
         this.listen(this.element, 'wheel', wheelHandler);

@@ -81,7 +81,7 @@ export const createMockMovingClassManager = () => ({
     },
     addMovingClass: vi.fn(),
     removeMovingClass: vi.fn(),
-    toggleMovingClass: vi.fn(),
+    setClickSelected: vi.fn(),
     setDelayedRemove: vi.fn(),
     setAutoRemoveTimeout: vi.fn()
 });

@@ -50,25 +50,18 @@ export class MovingClassManager {
         
         if (this.isMoving && this.currentMovingClass) {
             // Use native classList instead of jQuery removeClass
-            this.element!.classList.remove("cropper-moving");
+            if (!this.element!.classList.contains("cropper-moving-click")) this.element!.classList.remove("cropper-moving");
             this.element!.classList.remove("cropper-moving-" + this.currentMovingClass);
             this.isMoving = false;
             this.currentMovingClass = null;
         }
     }
     
-    /**
-     * Toggle delle classi di movimento
-     * @param {string} className - Nome della classe
-     */
-    toggleMovingClass(className: string) {
-        if (this.isMoving) {
-            this.removeMovingClass();
-        } else {
-            this.addMovingClass(className);
-        }
+    setClickSelected(selected = !this.element!.classList.contains('cropper-moving-click')) {
+        this.element!.classList.toggle('cropper-moving-click', selected);
+        this.element!.classList.toggle('cropper-moving', selected || this.isMoving);
     }
-    
+
     /**
      * Imposta timeout per rimozione automatica delle classi
      * @param {number} delay - Delay in millisecondi (default 500)
@@ -109,6 +102,7 @@ export class MovingClassManager {
         if (this.isMoving) {
             this.removeMovingClass();
         }
+        if (this.element) this.setClickSelected(false);
         this.element = null;
     }
 }

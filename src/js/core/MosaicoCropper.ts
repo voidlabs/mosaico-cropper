@@ -173,6 +173,7 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
         draggable?.cancelGesture();
         resizer?.cancelGesture();
         movingClassManager.removeMovingClass();
+        movingClassManager.setClickSelected(false);
         interaction.mode = 'view';
         // Hide the editing UI
         rootEl.classList.add('mosaico-cropper--view-mode');

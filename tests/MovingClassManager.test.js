@@ -116,28 +116,17 @@ describe('MovingClassManager', () => {
         });
     });
     
-    describe('toggleMovingClass()', () => {
-        it('should add class when not moving', () => {
-            manager.toggleMovingClass('slide');
-            
-            expect(mockElement.classList.add).toHaveBeenCalledWith('cropper-moving');
-            expect(mockElement.classList.add).toHaveBeenCalledWith('cropper-moving-slide');
-            expect(manager.state.isMoving).toBe(true);
-        });
-        
-        it('should remove classes when moving', () => {
-            // First add
-            manager.addMovingClass('drag');
-            
-            // Then toggle should remove
-            manager.toggleMovingClass('slide');
-            
-            expect(mockElement.classList.remove).toHaveBeenCalledWith('cropper-moving');
-            expect(mockElement.classList.remove).toHaveBeenCalledWith('cropper-moving-drag');
-            expect(manager.state.isMoving).toBe(false);
-        });
+    it('keeps click selection independent of temporary wheel styling', () => {
+        manager.setClickSelected();
+        manager.addMovingClass('wheel');
+        manager.setAutoRemoveTimeout(500);
+        vi.advanceTimersByTime(500);
+        expect(mockElement.classList.contains('cropper-moving-click')).toBe(true);
+        expect(mockElement.classList.contains('cropper-moving')).toBe(true);
+        manager.setClickSelected();
+        expect(mockElement.classList.contains('cropper-moving')).toBe(false);
     });
-    
+
     describe('setAutoRemoveTimeout()', () => {
         it('should set timeout with default delay', () => {
             const setTimeoutSpy = vi.spyOn(global, 'setTimeout');

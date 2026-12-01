@@ -252,7 +252,7 @@ describe('CropperComponents', () => {
             mockElement.dispatchEvent(clickEvent);
             
             expect(mockRootEl.focus).toHaveBeenCalled();
-            expect(mockMovingClassManager.toggleMovingClass).toHaveBeenCalledWith('click');
+            expect(mockMovingClassManager.setClickSelected).toHaveBeenCalledOnce();
         });
 
         it('should ignore click after drag', () => {
@@ -263,7 +263,7 @@ describe('CropperComponents', () => {
             const clickEvent = new MouseEvent('click');
             mockElement.dispatchEvent(clickEvent);
             
-            expect(mockMovingClassManager.toggleMovingClass).not.toHaveBeenCalled();
+            expect(mockMovingClassManager.setClickSelected).not.toHaveBeenCalled();
         });
 
         it('should handle wheel zoom with shift key when shiftWheel is enabled', () => {

@@ -575,6 +575,24 @@ describe('Core-only entry', () => {
         document.dispatchEvent(new MouseEvent('mouseup'));
     });
 
+    it('toggles click selection across complete mouse gestures and clears it in view mode', () => {
+        cropper.updateOptions({ editable: false });
+        load();
+        cropper.startEdit();
+        const root = container.querySelector('.mo-cropper');
+        const surface = root.querySelector('.outer-image-container');
+        for (const selected of [true, false, true]) {
+            surface.dispatchEvent(new MouseEvent('mousedown'));
+            document.dispatchEvent(new MouseEvent('mouseup'));
+            surface.click();
+            expect(root.classList.contains('cropper-moving-click')).toBe(selected);
+            expect(root.classList.contains('cropper-moving')).toBe(selected);
+        }
+        cropper.finishEdit();
+        expect(root.classList.contains('cropper-moving-click')).toBe(false);
+        expect(root.classList.contains('cropper-moving')).toBe(false);
+    });
+
     it.each(['wheel', 'scale()', 'cropHeight()'])('continues a drag from the updated position after %s', source => {
         cropper.scale(1.5);
         const surface = container.querySelector('.outer-image-container');

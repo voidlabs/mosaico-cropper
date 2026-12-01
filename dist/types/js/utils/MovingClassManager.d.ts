@@ -17,11 +17,7 @@ export declare class MovingClassManager {
      * Rimuove tutte le classi di movimento
      */
     removeMovingClass(): void;
-    /**
-     * Toggle delle classi di movimento
-     * @param {string} className - Nome della classe
-     */
-    toggleMovingClass(className: string): void;
+    setClickSelected(selected?: boolean): void;
     /**
      * Imposta timeout per rimozione automatica delle classi
      * @param {number} delay - Delay in millisecondi (default 500)
