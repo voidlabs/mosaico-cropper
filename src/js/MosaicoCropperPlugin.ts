@@ -8,10 +8,10 @@ export class MosaicoCropperPlugin extends CorePlugin {
     constructor(element: HTMLImageElement | string, options: CropperOptions = {}) {
         super(element, { toolbar: true, ...options });
     }
-    protected _createInstance() { return mosaicoCropper(this.element!, this.options!, this); }
+    protected static createInstance = mosaicoCropper;
 }
 export function createMosaicoCropper(element: HTMLImageElement | string, options: CropperOptions = {}) {
-    return new MosaicoCropperPlugin(element, options);
+    return getMosaicoCropper(element)?.updateOptions(options) ?? new MosaicoCropperPlugin(element, options);
 }
 
 const registeredPrototypes = new WeakSet<JQueryLike['fn']>();

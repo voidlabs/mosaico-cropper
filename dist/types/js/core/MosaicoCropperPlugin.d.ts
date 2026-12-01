@@ -1,9 +1,17 @@
 import type { CropperOptions, CropperInstance, CropperEventMap } from '../../types.js';
 /**
+ * MosaicoCropperPlugin - Native plugin system to replace jQuery UI Widget
+ *
+ * This module provides a native JavaScript plugin system that doesn't require jQuery
+ * but can optionally integrate with it for backward compatibility.
+ */
+import { mosaicoCropper } from './MosaicoCropper.js';
+/**
  * Native MosaicoCropper Plugin Class
  * Replaces jQuery UI Widget Factory pattern with modern ES6 class
  */
 export declare class MosaicoCropperPlugin {
+    protected static createInstance: typeof mosaicoCropper;
     element: HTMLImageElement | null;
     options: CropperOptions | null;
     instance: CropperInstance | null;
@@ -91,4 +99,4 @@ export declare function createMosaicoCropper(element: HTMLImageElement | string,
  * @param {HTMLElement} element - Target element
  * @returns {MosaicoCropperPlugin|null} Existing instance or null
  */
-export declare function getMosaicoCropper(element: HTMLElement): MosaicoCropperPlugin | null;
+export declare function getMosaicoCropper(element: HTMLElement | string): MosaicoCropperPlugin | null;

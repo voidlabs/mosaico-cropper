@@ -14,6 +14,7 @@ import { elementDataStore } from '../utils/MinimalDomUtils.js';
  * Replaces jQuery UI Widget Factory pattern with modern ES6 class
  */
 export class MosaicoCropperPlugin {
+    protected static createInstance = mosaicoCropper;
     element: HTMLImageElement | null;
     options: CropperOptions | null;
     instance: CropperInstance | null;
@@ -28,6 +29,10 @@ export class MosaicoCropperPlugin {
             throw new Error('MosaicoCropperPlugin requires a valid HTMLElement');
         }
         
+        if (getMosaicoCropper(element)) {
+            throw new Error('Image already has a cropper. Use createMosaicoCropper() to update its options.');
+        }
+
         this.element = element;
         this.options = Object.assign({
             autoClose: true,
@@ -57,7 +62,8 @@ export class MosaicoCropperPlugin {
     }
     
     protected _createInstance(): CropperInstance | null {
-        return mosaicoCropper(this.element!, this.options!, this);
+        const pluginClass = this.constructor as typeof MosaicoCropperPlugin;
+        return pluginClass.createInstance(this.element!, this.options!, this);
     }
 
     /** Subscribe without DOM listeners; returns an unsubscribe function. */
@@ -190,7 +196,9 @@ export class MosaicoCropperPlugin {
         }
         
         // Remove from element data storage
-        elementDataStore.remove(this.element!, 'mosaicoCropperPlugin');
+        if (this.element && getMosaicoCropper(this.element) === this) {
+            elementDataStore.remove(this.element, 'mosaicoCropperPlugin');
+        }
         
         this.isInitialized = false;
         this.element = null;
@@ -259,7 +267,7 @@ export class MosaicoCropperPlugin {
  * @returns {MosaicoCropperPlugin} New plugin instance
  */
 export function createMosaicoCropper(element: HTMLImageElement | string, options: CropperOptions = {}) {
-    return new MosaicoCropperPlugin(element as HTMLImageElement, options);
+    return getMosaicoCropper(element)?.updateOptions(options) ?? new MosaicoCropperPlugin(element, options);
 }
 
 /**
@@ -267,6 +275,8 @@ export function createMosaicoCropper(element: HTMLImageElement | string, options
  * @param {HTMLElement} element - Target element
  * @returns {MosaicoCropperPlugin|null} Existing instance or null
  */
-export function getMosaicoCropper(element: HTMLElement) {
-    return elementDataStore.get<MosaicoCropperPlugin>(element, 'mosaicoCropperPlugin') || null;
+export function getMosaicoCropper(element: HTMLElement | string) {
+    const target = typeof element === 'string' ? document.querySelector(element) : element;
+    if (!target) return null;
+    return elementDataStore.get<MosaicoCropperPlugin>(target, 'mosaicoCropperPlugin') || null;
 }

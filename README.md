@@ -34,6 +34,8 @@ Mosaico Cropper now supports both **modern JavaScript** (no jQuery required) and
     });
     ```
 
+Calling the factory again for the same image returns its active plugin and applies any changed options through `updateOptions()`. The first creation selects the core or full UI. Direct construction with `new` requires an image without an active plugin.
+
 3.  **Advanced Usage**:
 
     ```javascript

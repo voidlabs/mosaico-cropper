@@ -35,3 +35,4 @@ document.createElement('img').addEventListener('mosaicocropperzoomchange', event
     const zoom: number = event.detail.data.scale;
     void zoom;
 });
+const fullPlugin: import('../../src/package.js').MosaicoCropperPlugin = cropper;

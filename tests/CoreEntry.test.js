@@ -1,6 +1,7 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { createMosaicoCropper, getMosaicoCropper } from '../src/core.ts';
 import { createTestOptions, createTestContainer } from './utils/testHelpers.js';
+import { createMosaicoCropper as createFull, MosaicoCropperPlugin } from '../src/package.ts';
 import { ImagePreloader } from '../src/js/utils/ImagePreloader.ts';
 vi.mock('../src/js/utils/ImagePreloader.ts');
 
@@ -19,6 +20,26 @@ describe('Core-only entry', () => {
         expect(container.querySelector('button, input, .toolbar')).toBeNull();
         expect(getMosaicoCropper(image)).toBe(cropper);
     });
+    it('reuses one plugin across selectors, factories and option updates', () => {
+        image.id = 'shared-cropper';
+        cropper.scale(1.5);
+        expect(createMosaicoCropper('#shared-cropper')).toBe(cropper);
+        expect(cropper.scale()).toBe(1.5);
+        expect(createFull(image, { maxScale: 3 })).toBe(cropper);
+        load();
+        expect(cropper.getZoomState().maxScale).toBe(3);
+        expect(container.querySelectorAll('.mo-cropper')).toHaveLength(1);
+        expect(() => new MosaicoCropperPlugin(image)).toThrow(/already has a cropper/);
+        cropper.destroy();
+        const replacement = createFull(image, { autoClose: false });
+        load();
+        expect(createFull(image)).toBe(replacement);
+        cropper.destroy();
+        expect(getMosaicoCropper(image)).toBe(replacement);
+        replacement.destroy();
+        expect(image.style.display).not.toBe('none');
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);
