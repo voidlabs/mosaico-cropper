@@ -610,6 +610,22 @@ describe('Core-only entry', () => {
         document.dispatchEvent(new MouseEvent('mouseup'));
     });
 
+    it('takes focus without scrolling when a resize handle drag starts', () => {
+        cropper.scale(1.5);
+        const other = document.createElement('button');
+        container.append(other);
+        other.focus();
+        const root = container.querySelector('.mo-cropper');
+        const focus = vi.spyOn(root, 'focus');
+        const height = cropper.cropHeight();
+        root.querySelector('.clip-handle').dispatchEvent(new MouseEvent('mousedown', { clientY: 100, cancelable: true }));
+        expect(document.activeElement).toBe(root);
+        expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+        document.dispatchEvent(new MouseEvent('mousemove', { buttons: 1, clientY: 101 }));
+        expect(cropper.cropHeight()).toBe(height + 1);
+        document.dispatchEvent(new MouseEvent('mouseup'));
+    });
+
     it('takes focus without scrolling on the first wheel zoom', () => {
         const other = document.createElement('button');
         container.append(other);

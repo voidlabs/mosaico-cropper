@@ -34,7 +34,7 @@ export class CropperResizer extends CropperComponent {
         const resizeStartHandler = (event: Event) => {
             event.preventDefault();
             event.stopPropagation();
-            rootEl.focus();
+            rootEl.focus({ preventScroll: true });
             lastDeltaY = 0;
             lastHeight = cropModel.getCropHeight();
             lastScale = cropModel.getScale();
