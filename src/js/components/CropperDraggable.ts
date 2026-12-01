@@ -18,7 +18,7 @@ export class CropperDraggable extends CropperComponent {
     }
     
     initialize(cropModel: CropModel, rootEl: HTMLElement, movingClassManager: MovingClassManager) {
-        let startCoords: { x: number; y: number }, startLeft: number, startTop: number;
+        let startLeft: number, startTop: number;
         
         // Event handler for drag start
         const dragStartHandler = (event: Event) => {
@@ -26,7 +26,6 @@ export class CropperDraggable extends CropperComponent {
             clearTimeout(this.dragReset);
             this.hasDragged = false;
             
-            startCoords = this.getEventCoords(event);
             startLeft = cropModel.getContainerLeft();
             startTop = cropModel.getContainerTop();
             
@@ -35,12 +34,7 @@ export class CropperDraggable extends CropperComponent {
         };
         
         // Event handler for drag move
-        const dragMoveHandler = (moveEvent: Event) => {
-            
-            const moveCoords = this.getEventCoords(moveEvent);
-            const deltaX = moveCoords.x - startCoords.x;
-            const deltaY = moveCoords.y - startCoords.y;
-            
+        const dragMoveHandler = (moveEvent: Event, deltaX: number, deltaY: number) => {
             if (Math.abs(deltaX) > 2 || Math.abs(deltaY) > 2) {
                 this.hasDragged = true;
             }

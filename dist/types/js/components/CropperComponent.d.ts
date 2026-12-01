@@ -8,6 +8,6 @@ export declare class CropperComponent {
         y: number;
     };
     protected listen(target: EventTarget, type: string, handler: EventListener): void;
-    protected bindGesture(target: HTMLElement, start: EventListener, move: EventListener, end: () => void): void;
+    protected bindGesture(target: HTMLElement, start: EventListener, move: (event: Event, dx: number, dy: number) => void, end: () => void): void;
     destroy(): void;
 }

@@ -24,15 +24,24 @@ export class CropperComponent {
         this.removers.push(() => target.removeEventListener(type, handler));
     }
 
-    protected bindGesture(target: HTMLElement, start: EventListener, move: EventListener, end: () => void) {
+    protected bindGesture(target: HTMLElement, start: EventListener, move: (event: Event, dx: number, dy: number) => void, end: () => void) {
         const doc = target.ownerDocument;
         const begin = (event: Event) => {
             if (this.endGesture) return;
             const touch = event.type === 'touchstart';
             const moveType = touch ? 'touchmove' : 'mousemove';
             const endType = touch ? 'touchend' : 'mouseup';
+            const origin = this.getEventCoords(event);
+            // Snapshot the component border box before dragging moves it or resizing changes its height.
+            const bounds = this.element.getBoundingClientRect();
+            const localX = bounds.width && this.element.offsetWidth ? this.element.offsetWidth / bounds.width : 1;
+            const localY = bounds.height && this.element.offsetHeight ? this.element.offsetHeight / bounds.height : 1;
+            const onMove = (event: Event) => {
+                const point = this.getEventCoords(event);
+                move(event, (point.x - origin.x) * localX, (point.y - origin.y) * localY);
+            };
             const finish = (event?: Event) => {
-                doc.removeEventListener(moveType, move);
+                doc.removeEventListener(moveType, onMove);
                 doc.removeEventListener(endType, finish);
                 if (touch) doc.removeEventListener('touchcancel', finish);
                 this.endGesture = undefined;
@@ -41,7 +50,7 @@ export class CropperComponent {
             };
 
             this.endGesture = finish;
-            doc.addEventListener(moveType, move, { passive: false });
+            doc.addEventListener(moveType, onMove, { passive: false });
             doc.addEventListener(endType, finish);
             if (touch) doc.addEventListener('touchcancel', finish);
             start(event);

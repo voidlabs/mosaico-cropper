@@ -44,6 +44,25 @@ describe('CropperComponents', () => {
         expect(mockMovingClassManager.removeMovingClass).toHaveBeenCalledTimes(2);
     });
 
+    it.each([[0.5, 0.5], [2, 2], [2, 0.5]])('converts rendered motion to local pan and resize at scale %s × %s', (sx, sy) => {
+        const frame = document.createElement('div');
+        Object.defineProperties(frame, { offsetWidth: { value: 400 }, offsetHeight: { value: 200 } });
+        vi.spyOn(frame, 'getBoundingClientRect').mockReturnValue({ width: 400 * sx, height: 200 * sy });
+        const drag = new CropperDraggable(frame);
+        const resize = new CropperResizer(frame);
+        drag.initialize(mockCropModel, mockRootEl, mockMovingClassManager);
+        resize.initialize(mockCropModel, mockRootEl, mockMovingClassManager);
+        for (const target of [frame, resize.handleElement]) {
+            target.dispatchEvent(new MouseEvent('mousedown', { clientX: 10, clientY: 10 }));
+            document.dispatchEvent(new MouseEvent('mousemove', { clientX: 50, clientY: 50 }));
+            document.dispatchEvent(new MouseEvent('mouseup'));
+        }
+        expect(mockCropModel.updateCropContainerPanZoom).toHaveBeenCalledWith(100 + 40 / sx, 50 + 40 / sy);
+        expect(mockCropModel.updateCropHeightInternal).toHaveBeenCalledWith('resize', 200 + 40 / sy, 200, 50, 300);
+        drag.destroy();
+        resize.destroy();
+    });
+
     describe('CropperDraggable', () => {
         let draggable, mockElement;
         

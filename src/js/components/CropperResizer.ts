@@ -20,14 +20,13 @@ export class CropperResizer extends CropperComponent {
         this.handleElement.className = 'clip-handle vanilla-resizable-s';
         this.element.appendChild(this.handleElement);
         
-        let startY: number, startHeight: number, originalOuterTop: number, originalMethod: CropMethod, maxHeight: number;
+        let startHeight: number, originalOuterTop: number, originalMethod: CropMethod, maxHeight: number;
         
         // Event handler for resize start
         const resizeStartHandler = (event: Event) => {
             event.preventDefault();
             event.stopPropagation();
             
-            startY = this.getEventCoords(event).y;
             startHeight = this.element.offsetHeight;
             
             rootEl.focus();
@@ -38,10 +37,7 @@ export class CropperResizer extends CropperComponent {
         };
         
         // Event handler for resize move
-        const resizeMoveHandler = (moveEvent: Event) => {
-            
-            const currentY = this.getEventCoords(moveEvent).y;
-            const deltaY = currentY - startY;
+        const resizeMoveHandler = (moveEvent: Event, _deltaX: number, deltaY: number) => {
             const newHeight = Math.max(40, startHeight + deltaY);
             
             cropModel.updateCropHeightInternal(originalMethod, newHeight, startHeight, originalOuterTop, maxHeight);
