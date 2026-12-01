@@ -466,6 +466,30 @@ describe('Core-only entry', () => {
         }
     });
 
+    it.each([false, true])('keeps drag styling until mouseup (wheel before pan: %s)', wheelBeforePan => {
+        vi.useFakeTimers();
+        try {
+            const root = container.querySelector('.mo-cropper');
+            const surface = root.querySelector('.outer-image-container');
+            const wheel = () => surface.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, shiftKey: true }));
+            if (wheelBeforePan) wheel();
+            surface.dispatchEvent(new MouseEvent('mousedown'));
+            document.dispatchEvent(new MouseEvent('mousemove', { clientX: 10 }));
+            wheel();
+            vi.advanceTimersByTime(600);
+            expect(root.classList.contains('cropper-moving-drag')).toBe(true);
+            expect(root.classList.contains('cropper-moving-wheel')).toBe(false);
+            document.dispatchEvent(new MouseEvent('mouseup'));
+            expect(root.classList.contains('cropper-moving')).toBe(false);
+            wheel();
+            expect(root.classList.contains('cropper-moving-wheel')).toBe(true);
+            vi.advanceTimersByTime(500);
+            expect(root.classList.contains('cropper-moving')).toBe(false);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('continues a drag from the zoomed position after each wheel event', () => {
         cropper.scale(1.5);
         const surface = container.querySelector('.outer-image-container');

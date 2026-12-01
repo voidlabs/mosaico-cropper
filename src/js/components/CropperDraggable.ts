@@ -29,6 +29,7 @@ export class CropperDraggable extends CropperComponent {
             drag = { left: cropModel.getContainerLeft(), top: cropModel.getContainerTop(), deltaX: 0, deltaY: 0 };
             
             rootEl.focus();
+            if (movingClassManager.isMoving) movingClassManager.removeMovingClass();
             movingClassManager.addMovingClass('drag');
         };
         
@@ -63,8 +64,10 @@ export class CropperDraggable extends CropperComponent {
             rootEl.focus();
             
             if (delta !== 0) {
-                movingClassManager.addMovingClass('wheel');
-                movingClassManager.setAutoRemoveTimeout(500);
+                if (!drag) {
+                    movingClassManager.addMovingClass('wheel');
+                    movingClassManager.setAutoRemoveTimeout(500);
+                }
                 
                 const scaledSize = cropModel.getScaledImageSize();
                 const xp = (event.offsetX || 0) / scaledSize.width;
