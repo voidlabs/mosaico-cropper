@@ -614,6 +614,30 @@ describe('Core-only entry', () => {
         document.dispatchEvent(new MouseEvent('mouseup'));
     });
 
+    it('updates the handle limit after external zoom changes with autoZoom disabled', () => {
+        cropper.updateOptions({ autoZoom: false });
+        load();
+        cropper.scale(1.5);
+        const handle = container.querySelector('.clip-handle');
+        const move = y => document.dispatchEvent(new MouseEvent('mousemove', { clientY: y }));
+        handle.dispatchEvent(new MouseEvent('mousedown', { clientY: 100 }));
+        move(110);
+        expect(cropper.cropHeight()).toBe(310);
+
+        cropper.scale(0.75);
+        move(650);
+        expect(cropper.cropHeight()).toBe(450);
+        expect(cropper.scale()).toBe(0.75);
+
+        cropper.scale(1.2);
+        move(651);
+        expect(cropper.cropHeight()).toBe(451);
+        move(1000);
+        expect(cropper.cropHeight()).toBe(720);
+        expect(cropper.scale()).toBe(1.2);
+        document.dispatchEvent(new MouseEvent('mouseup'));
+    });
+
     it.each(['.outer-image-container', '.clip-handle'])('ends the active gesture on %s when editing finishes', selector => {
         cropper.updateOptions({ editable: false, autoClose: false });
         load();
