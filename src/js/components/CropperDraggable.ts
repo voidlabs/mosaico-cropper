@@ -75,7 +75,7 @@ export class CropperDraggable extends CropperComponent {
             rootEl.focus();
             
             if (delta !== 0) {
-                if (!drag) {
+                if (!drag && movingClassManager.currentMovingClass !== 'handle') {
                     movingClassManager.addMovingClass('wheel');
                     movingClassManager.setAutoRemoveTimeout(500);
                 }

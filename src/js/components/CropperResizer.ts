@@ -35,6 +35,7 @@ export class CropperResizer extends CropperComponent {
             event.preventDefault();
             event.stopPropagation();
             rootEl.focus();
+            if (movingClassManager.isMoving) movingClassManager.removeMovingClass();
             movingClassManager.addMovingClass('handle');
             lastDeltaY = 0;
             lastHeight = cropModel.getCropHeight();

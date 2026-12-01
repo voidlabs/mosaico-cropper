@@ -466,18 +466,23 @@ describe('Core-only entry', () => {
         }
     });
 
-    it.each([false, true])('keeps drag styling until mouseup (wheel before pan: %s)', wheelBeforePan => {
+    it.each([
+        ['drag', false], ['drag', true], ['handle', false], ['handle', true]
+    ])('keeps %s styling until mouseup (wheel before gesture: %s)', (gesture, wheelBeforeGesture) => {
         vi.useFakeTimers();
         try {
             const root = container.querySelector('.mo-cropper');
             const surface = root.querySelector('.outer-image-container');
             const wheel = () => surface.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, shiftKey: true }));
-            if (wheelBeforePan) wheel();
-            surface.dispatchEvent(new MouseEvent('mousedown'));
-            document.dispatchEvent(new MouseEvent('mousemove', { clientX: 10 }));
+            const target = gesture === 'drag' ? surface : root.querySelector('.clip-handle');
+            if (wheelBeforeGesture) wheel();
+            target.dispatchEvent(new MouseEvent('mousedown'));
+            document.dispatchEvent(new MouseEvent('mousemove', { clientX: 10, clientY: 10 }));
+            const scale = cropper.scale();
             wheel();
+            expect(cropper.scale()).toBeGreaterThan(scale);
             vi.advanceTimersByTime(600);
-            expect(root.classList.contains('cropper-moving-drag')).toBe(true);
+            expect(root.classList.contains(`cropper-moving-${gesture}`)).toBe(true);
             expect(root.classList.contains('cropper-moving-wheel')).toBe(false);
             document.dispatchEvent(new MouseEvent('mouseup'));
             expect(root.classList.contains('cropper-moving')).toBe(false);
