@@ -3,7 +3,8 @@
  * Tests the MosaicoCropper without jQuery dependency
  */
 
-import $ from 'jquery';
+import jquery4 from 'jquery';
+import jquery3 from 'jquery3';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mosaicoCropper } from '../src/js/MosaicoCropper.ts';
 import { 
@@ -262,7 +263,7 @@ describe('Refactored MosaicoCropper Core', () => {
             };
         });
 
-        it('registers once and preserves jQuery data overloads and chaining', () => {
+        it.each([jquery3, jquery4])('registers once and preserves data overloads and chaining on jQuery $fn.jquery', ($) => {
             registerJQueryPlugin($);
             const { data, mosaicoCropper } = $.fn;
             registerJQueryPlugin($);
