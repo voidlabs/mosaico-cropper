@@ -3,6 +3,7 @@ import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
+import { runInNewContext } from 'node:vm';
 import assert from 'node:assert/strict';
 
 const tarball = resolve(process.argv[2]);
@@ -13,7 +14,11 @@ const root = join(scratch, 'package');
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const esm = await import(pathToFileURL(join(root, pkg.module)).href);
 const cjs = createRequire(import.meta.url)(join(root, pkg.main));
+const browser = {};
+browser.window = browser;
+runInNewContext(readFileSync(join(root, 'dist/jqueryui-mosaico-cropper.min.js'), 'utf8'), browser);
 for (const api of ['createMosaicoCropper', 'getMosaicoCropper', 'MosaicoCropperPlugin', 'mosaicoCropper']) {
+    assert.equal(typeof browser.MosaicoCropper[api], 'function');
     assert.equal(typeof esm[api], 'function');
     assert.equal(typeof cjs[api], 'function');
 }

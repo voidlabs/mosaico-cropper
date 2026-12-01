@@ -13,6 +13,7 @@ export default defineConfig({
     outDir: 'dist',
     cssCodeSplit: false,
     rollupOptions: {
+      preserveEntrySignatures: 'strict',
       input: {
         main: resolve(__dirname, 'src/index.ts')
       },
@@ -21,6 +22,7 @@ export default defineConfig({
         entryFileNames: 'jqueryui-mosaico-cropper.min.js',
         assetFileNames: 'jqueryui-mosaico-cropper.min.css',
         format: 'umd',
+        exports: 'named',
         name: 'MosaicoCropper',
         globals: {
           'jquery': 'jQuery',
