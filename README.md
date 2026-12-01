@@ -157,7 +157,7 @@ For an image with `srcset` or `<picture>`, editing starts from the browser-selec
 
 ### UI Options
 
-- **`containerSelector`** (string): CSS selector for the container element that should receive the `cropper-cropping` class
+- **`containerSelector`** (string): CSS selector for the element that receives `cropper-cropping`. The nearest match on the image or its ancestors takes precedence. If none matches, the cropper uses the first match in the image’s document.
 - **`imgLoadingClass`** (string): CSS class to add to the image element during loading operations
 
 ### Custom URL Adapter Configuration

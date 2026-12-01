@@ -407,6 +407,20 @@ describe('Core-only entry', () => {
         expect(image.src).toBe(saved);
     });
 
+    it('uses the nearest matching wrapper and still supports an external container', () => {
+        cropper.destroy();
+        container.innerHTML = '<div class="wrap" id="external"></div><section class="wrap"><div class="wrap"><img src="/photo.jpg" width="400" height="300"></div></section>';
+        image = container.querySelector('img');
+        cropper = createMosaicoCropper(image, { autoClose: false, containerSelector: '.wrap' });
+        load();
+        expect([...container.querySelectorAll('.cropper-cropping')]).toEqual([image.parentElement]);
+        cropper.updateOptions({ containerSelector: '#external' });
+        load();
+        expect([...container.querySelectorAll('.cropper-cropping')]).toEqual([container.querySelector('#external')]);
+        cropper.destroy();
+        expect(container.querySelector('.cropper-cropping')).toBeNull();
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);

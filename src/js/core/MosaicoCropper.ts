@@ -377,7 +377,7 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
     let containerEl: Element | null = null;
     if (typeof options.containerSelector !== 'undefined') {
         // Use native querySelector instead of jQuery
-        containerEl = ownerDocument.querySelector(options.containerSelector);
+        containerEl = imgEl.closest(options.containerSelector) ?? ownerDocument.querySelector(options.containerSelector);
     }
 
     // CropModel will be initialized later with complete data
