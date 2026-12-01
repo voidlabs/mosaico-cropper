@@ -16,7 +16,7 @@ export class CropperResizer extends CropperComponent {
 
     initialize(cropModel: CropModel, rootEl: HTMLElement, movingClassManager: MovingClassManager, widget: CropperWidget | null = null) {
         // Create handle element using native DOM instead of jQuery
-        this.handleElement = document.createElement('div');
+        this.handleElement = this.element.ownerDocument.createElement('div');
         this.handleElement.className = 'clip-handle vanilla-resizable-s';
         this.element.appendChild(this.handleElement);
         

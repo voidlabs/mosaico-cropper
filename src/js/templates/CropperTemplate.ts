@@ -25,8 +25,8 @@ export const CROPPER_TEMPLATE = `
  * @param {string} template - HTML template string
  * @returns {HTMLElement} - Created element
  */
-export function createElementFromTemplate(template: string): HTMLElement {
-    const templateElement = document.createElement('template');
+export function createElementFromTemplate(template: string, doc: Document = document): HTMLElement {
+    const templateElement = doc.createElement('template');
     templateElement.innerHTML = template.trim();
-    return templateElement.content.firstElementChild as HTMLElement;
+    return doc.adoptNode(templateElement.content.firstElementChild!) as HTMLElement;
 }

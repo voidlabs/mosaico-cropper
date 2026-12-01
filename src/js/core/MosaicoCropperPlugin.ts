@@ -7,7 +7,7 @@ import type { CropperOptions, CropperInstance, CropperEventMap, CropperEvent, Cr
  */
 
 import { prepareCropper } from './MosaicoCropper.js';
-import { elementDataStore } from '../utils/MinimalDomUtils.js';
+import { elementDataStore, isHTMLElement } from '../utils/MinimalDomUtils.js';
 
 /**
  * Native MosaicoCropper Plugin Class
@@ -25,7 +25,7 @@ export class MosaicoCropperPlugin {
             element = document.querySelector<HTMLImageElement>(element)!;
         }
         
-        if (!(element instanceof HTMLElement)) {
+        if (!isHTMLElement(element)) {
             throw new Error('MosaicoCropperPlugin requires a valid HTMLElement');
         }
         
@@ -211,10 +211,12 @@ export class MosaicoCropperPlugin {
         // Create event name following jQuery UI convention
         const eventName = 'mosaicocropper' + eventType;
         
+        const doc = this.element!.ownerDocument;
         let customEvent;
         try {
             // Modern browsers
-            customEvent = new CustomEvent(eventName, {
+            const EventClass = doc.defaultView?.CustomEvent ?? CustomEvent;
+            customEvent = new EventClass(eventName, {
                 detail: { 
                     data: data,
                     originalEvent: originalEvent,
@@ -225,7 +227,7 @@ export class MosaicoCropperPlugin {
             });
         } catch (e) {
             // Fallback for older browsers
-            customEvent = document.createEvent('CustomEvent');
+            customEvent = doc.createEvent('CustomEvent');
             customEvent.initCustomEvent(eventName, true, true, {
                 data: data,
                 originalEvent: originalEvent,

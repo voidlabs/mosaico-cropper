@@ -2,11 +2,12 @@ import type { CropperUIFactory, ZoomState } from '../../types.js';
 
 /** Built-in controls consume exactly the commands/state available to hosts. */
 export const createBuiltInControls: CropperUIFactory = (root, cropper, options) => {
+    const doc = root.ownerDocument;
     const host = root.querySelector<HTMLElement>('.clipping-container')!;
     const removers: Array<() => void> = [];
     const elements: HTMLElement[] = [];
     function button(parent: HTMLElement, className: string, label: string, icon: string, action: () => void) {
-        const element = document.createElement('button');
+        const element = doc.createElement('button');
         element.type = 'button';
         element.className = className;
         element.setAttribute('aria-label', label);
@@ -18,12 +19,12 @@ export const createBuiltInControls: CropperUIFactory = (root, cropper, options) 
     }
 
     if (options.toolbar !== false) {
-        const toolbar = document.createElement('div');
+        const toolbar = doc.createElement('div');
         toolbar.className = 'toolbar';
         button(toolbar, 'tool tool-zoom', 'Fit image', 'fa-compress', () => cropper.fit());
-        const slot = document.createElement('div');
+        const slot = doc.createElement('div');
         slot.className = 'cropper-zoom-slider';
-        const slider = document.createElement('input');
+        const slider = doc.createElement('input');
         slider.type = 'range';
         slider.className = 'vanilla-slider';
         slider.setAttribute('aria-label', 'Zoom level');

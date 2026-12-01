@@ -1,3 +1,4 @@
+import { isHTMLElement } from '../utils/MinimalDomUtils.js';
 import type { CropperOptions, CropperWidget, CropperInstance, ZoomState, CropMethod, Size, UrlAdapter, CropperUIFactory } from '../../types.js';
 // Importa le nuove funzioni di gestione URL
 import { urlAdapterFromSrc, urlAdapterToSrc } from '../utils/UrlHandler.js';
@@ -39,11 +40,14 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
 /** Resolve configuration and build the detached surface before replacing a live editor. */
 export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions, widget: CropperWidget | null, uiFactory?: CropperUIFactory): () => CropperInstance | null {
     // Validate input element
-    if (!imgEl || !(imgEl instanceof HTMLElement)) {
+    if (!isHTMLElement(imgEl)) {
         console.error('mosaicoCropper requires a valid HTMLElement as first parameter');
         return () => null;
     }
     
+    const ownerDocument = imgEl.ownerDocument;
+    const view = ownerDocument.defaultView ?? window;
+
     // Default mosaico URL adapter configuration
     const defaultMosaicoAdapter: UrlAdapter = {
         defaultPrefix: '/img',
@@ -210,7 +214,7 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
             }
         }
 
-        const display = window.getComputedStyle(imgEl).display;
+        const display = view.getComputedStyle(imgEl).display;
         originalInlineDisplay = { value: imgEl.style.display, priority: imgEl.style.getPropertyPriority('display') };
         imgEl.style.setProperty('display', 'none', 'important');
         rootEl.style.display = display === 'inline' ? 'inline-block' : display;
@@ -242,7 +246,7 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
 
     function changed(reason?: string) {
         if (pendingApply && (reason === 'scaleChanged' || reason === 'containerPositionChanged' || reason === 'cropSizeChanged')) {
-            pendingApply(new DOMException('Crop changed during apply', 'AbortError'));
+            pendingApply(new view.DOMException('Crop changed during apply', 'AbortError'));
         }
         updateCropperMethod();
         // Use native classList instead of jQuery addClass
@@ -285,7 +289,7 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
                     if (sibling.localName === 'source') sibling.removeAttribute('srcset');
                 }
                 dispose();
-            }, (_src, error) => failed(error));
+            }, (_src, error) => failed(error), ownerDocument);
         } catch (error) {
             failed(error);
         }
@@ -324,7 +328,7 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
 
 
     // Create root element using optimized template function
-    const rootEl = createElementFromTemplate(CROPPER_TEMPLATE);
+    const rootEl = createElementFromTemplate(CROPPER_TEMPLATE, ownerDocument);
     
     // Inizializza il MovingClassManager
     const movingClassManager = new MovingClassManager(rootEl);
@@ -368,7 +372,7 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
     let containerEl: Element | null = null;
     if (typeof options.containerSelector !== 'undefined') {
         // Use native querySelector instead of jQuery
-        containerEl = document.querySelector(options.containerSelector);
+        containerEl = ownerDocument.querySelector(options.containerSelector);
     }
 
     // CropModel will be initialized later with complete data
@@ -498,7 +502,7 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
             }
             const preload = (url: string) => ImagePreloader.preload(url, originalLoaded, () => {
                 if (!disposing) setTimeout(dispose);
-            });
+            }, ownerDocument);
             if (fullOriginalImgUrl === null) {
                 imgEl.decode().then(() => {
                     if (!disposing) preload(resolveOriginal(imgEl.currentSrc || imgEl.src));

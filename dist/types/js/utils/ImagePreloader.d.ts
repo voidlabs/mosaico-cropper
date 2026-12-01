@@ -10,7 +10,7 @@ export declare class ImagePreloader {
      * @param {function} onError - Callback(src, error) all'errore
      * @returns {HTMLImageElement} - Elemento image per eventuali operazioni
      */
-    static preload(src: string, onSuccess?: (img: HTMLImageElement, src: string) => void, onError?: (src: string, error: Event | string) => void): HTMLImageElement;
+    static preload(src: string, onSuccess?: (img: HTMLImageElement, src: string) => void, onError?: (src: string, error: Event | string) => void, doc?: Document): HTMLImageElement;
     /**
      * Preload multiplo con Promise (per uso moderno)
      * @param {string[]} sources - Array di URL immagini

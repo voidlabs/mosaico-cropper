@@ -12,4 +12,4 @@ export declare const CROPPER_TEMPLATE = "\n  <div class=\"mo-cropper cropper-hid
  * @param {string} template - HTML template string
  * @returns {HTMLElement} - Created element
  */
-export declare function createElementFromTemplate(template: string): HTMLElement;
+export declare function createElementFromTemplate(template: string, doc?: Document): HTMLElement;

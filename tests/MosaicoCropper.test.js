@@ -135,7 +135,7 @@ describe('MosaicoCropper Core Logic', () => {
         mockParent.appendChild(imgEl);
         
         mosaicoCropper(imgEl, createTestOptions(), widget);
-        expect(ImagePreloader.preload).toHaveBeenCalledWith('http://test.com/img.png', expect.any(Function), expect.any(Function));
+        expect(ImagePreloader.preload).toHaveBeenCalledWith('http://test.com/img.png', expect.any(Function), expect.any(Function), imgEl.ownerDocument);
     });
 
     it('does not initialize built-in controls in the core', () => {
@@ -284,7 +284,7 @@ describe('MosaicoCropper Core Logic', () => {
             
             mosaicoCropper(imgEl, createTestOptions(), widget);
             
-            expect(ImagePreloader.preload).toHaveBeenCalledWith('http://example.com/image.jpg', expect.any(Function), expect.any(Function));
+            expect(ImagePreloader.preload).toHaveBeenCalledWith('http://example.com/image.jpg', expect.any(Function), expect.any(Function), imgEl.ownerDocument);
         });
 
         it('should handle URL with https protocol', () => {
@@ -295,7 +295,7 @@ describe('MosaicoCropper Core Logic', () => {
             
             mosaicoCropper(imgEl, createTestOptions(), widget);
             
-            expect(ImagePreloader.preload).toHaveBeenCalledWith('https://example.com/image.jpg', expect.any(Function), expect.any(Function));
+            expect(ImagePreloader.preload).toHaveBeenCalledWith('https://example.com/image.jpg', expect.any(Function), expect.any(Function), imgEl.ownerDocument);
         });
 
         it('should initialize cropModel with correct parameters', () => {

@@ -1,3 +1,5 @@
+/** Accept elements created in any same-origin document. */
+export declare function isHTMLElement(value: unknown): value is HTMLElement;
 /**
  * Minimal DOM Utilities - Optimized replacement for DomUtils
  *

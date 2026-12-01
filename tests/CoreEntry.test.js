@@ -246,6 +246,26 @@ describe('Core-only entry', () => {
         expect(image.getAttribute('src')).toBe(url);
     });
 
+    it('uses the owner document for iframe controls, container, events and preloads', () => {
+        const iframe = document.createElement('iframe');
+        container.append(iframe);
+        const doc = iframe.contentDocument;
+        doc.body.innerHTML = '<section class="frame"><img src="/photo.jpg" width="400" height="300"></section>';
+        const frameImage = doc.querySelector('img');
+        const ready = vi.fn();
+        frameImage.addEventListener('mosaicocroppercropperready', ready);
+        const plugin = createFull(frameImage, { containerSelector: '.frame', autoClose: false });
+        expect(ImagePreloader.preload.mock.lastCall[3]).toBe(doc);
+        load();
+        expect(doc.querySelector('.frame.cropper-cropping')).toBeTruthy();
+        expect(doc.querySelector('.toolbar button')).toBeInstanceOf(iframe.contentWindow.HTMLButtonElement);
+        expect(ready.mock.lastCall[0]).toBeInstanceOf(iframe.contentWindow.CustomEvent);
+        plugin.finalizeCrop();
+        expect(ImagePreloader.preload.mock.lastCall[3]).toBe(doc);
+        load();
+        expect(doc.querySelector('.mo-cropper, .cropper-cropping')).toBeNull();
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);

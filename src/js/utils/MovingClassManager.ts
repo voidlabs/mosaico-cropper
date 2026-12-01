@@ -1,3 +1,4 @@
+import { isHTMLElement } from './MinimalDomUtils.js';
 /**
  * MovingClassManager - Gestisce le classi CSS per animazioni di movimento
  * Refactored per utilizzare JavaScript nativo invece di jQuery
@@ -10,7 +11,7 @@ export class MovingClassManager {
     movingTimeout: ReturnType<typeof setTimeout> | null;
     constructor(element: HTMLElement) {
         // Accept HTMLElement
-        if (element instanceof HTMLElement) {
+        if (isHTMLElement(element)) {
             this.element = element;
         } else {
             throw new Error('MovingClassManager requires a native HTMLElement');

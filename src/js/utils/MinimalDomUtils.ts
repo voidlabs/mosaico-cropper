@@ -1,3 +1,9 @@
+/** Accept elements created in any same-origin document. */
+export function isHTMLElement(value: unknown): value is HTMLElement {
+    const view = (value as HTMLElement | null)?.ownerDocument?.defaultView;
+    return value instanceof (view?.HTMLElement ?? HTMLElement);
+}
+
 /**
  * Minimal DOM Utilities - Optimized replacement for DomUtils
  * 

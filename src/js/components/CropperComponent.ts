@@ -1,9 +1,10 @@
+import { isHTMLElement } from '../utils/MinimalDomUtils.js';
 export class CropperComponent {
     private removers: Array<() => void> = [];
     private endGesture?: () => void;
 
     constructor(protected readonly element: HTMLElement, componentName: string) {
-        if (!(element instanceof HTMLElement)) throw new Error(componentName + ' requires a valid HTMLElement');
+        if (!isHTMLElement(element)) throw new Error(componentName + ' requires a valid HTMLElement');
     }
 
     getEventCoords(input: Event) {

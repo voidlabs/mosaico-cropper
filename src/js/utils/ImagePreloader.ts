@@ -11,12 +11,12 @@ export class ImagePreloader {
      * @param {function} onError - Callback(src, error) all'errore
      * @returns {HTMLImageElement} - Elemento image per eventuali operazioni
      */
-    static preload(src: string, onSuccess?: (img: HTMLImageElement, src: string) => void, onError?: (src: string, error: Event | string) => void) {
+    static preload(src: string, onSuccess?: (img: HTMLImageElement, src: string) => void, onError?: (src: string, error: Event | string) => void, doc?: Document) {
         if (typeof src !== 'string' || !src) {
             throw new Error('ImagePreloader requires a valid src string');
         }
         
-        const img = new Image();
+        const img = doc ? doc.createElement('img') : new Image();
         
         img.onload = function() {
             if (onSuccess) {
