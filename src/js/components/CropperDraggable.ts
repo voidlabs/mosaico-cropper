@@ -1,6 +1,6 @@
 import type { CropModel } from '../CropModel.js';
 import type { MovingClassManager } from '../utils/MovingClassManager.js';
-import { CropperComponent } from './CropperComponent.js';
+import { CropperComponent, type InteractionState } from './CropperComponent.js';
 
 /**
  * CropperDraggable - Drag/pan/zoom compatto
@@ -10,8 +10,8 @@ export class CropperDraggable extends CropperComponent {
     shiftWheel: boolean;
     private dragReset?: ReturnType<typeof setTimeout>;
     hasDragged: boolean;
-    constructor(element: HTMLElement, options: { shiftWheel?: boolean } = {}) {
-        super(element, 'CropperDraggable');
+    constructor(element: HTMLElement, options: { shiftWheel?: boolean } = {}, interaction?: InteractionState) {
+        super(element, 'CropperDraggable', interaction);
         
         this.shiftWheel = options.shiftWheel || false;
         this.hasDragged = false;
@@ -40,8 +40,6 @@ export class CropperDraggable extends CropperComponent {
             };
             
             rootEl.focus();
-            if (movingClassManager.isMoving) movingClassManager.removeMovingClass();
-            movingClassManager.addMovingClass('drag');
         };
         
         // Event handler for drag move
@@ -58,9 +56,8 @@ export class CropperDraggable extends CropperComponent {
         };
         
         // Event handler for drag end
-        this.bindGesture(this.element, dragStartHandler, dragMoveHandler, () => {
+        this.bindGesture(this.element, 'drag', movingClassManager, dragStartHandler, dragMoveHandler, () => {
             drag = undefined;
-            movingClassManager.removeMovingClass();
             if (this.hasDragged) {
                 this.dragReset = setTimeout(() => { this.hasDragged = false; }, 100);
             }
@@ -75,7 +72,7 @@ export class CropperDraggable extends CropperComponent {
             rootEl.focus();
             
             if (delta !== 0) {
-                if (!drag && movingClassManager.currentMovingClass !== 'handle') {
+                if (this.interaction.mode === 'idle') {
                     movingClassManager.addMovingClass('wheel');
                     movingClassManager.setAutoRemoveTimeout(500);
                 }

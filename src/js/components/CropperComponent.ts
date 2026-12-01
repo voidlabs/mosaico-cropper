@@ -1,9 +1,17 @@
 import { isHTMLElement } from '../utils/MinimalDomUtils.js';
+import type { MovingClassManager } from '../utils/MovingClassManager.js';
+
+type Gesture = 'drag' | 'handle';
+export interface InteractionState {
+    mode: 'view' | 'idle' | Gesture;
+}
+
 export class CropperComponent {
     private removers: Array<() => void> = [];
     private endGesture?: () => void;
 
-    constructor(protected readonly element: HTMLElement, componentName: string) {
+    constructor(protected readonly element: HTMLElement, componentName: string,
+                protected readonly interaction: InteractionState = { mode: 'idle' }) {
         if (!isHTMLElement(element)) throw new Error(componentName + ' requires a valid HTMLElement');
     }
 
@@ -20,14 +28,18 @@ export class CropperComponent {
     }
     
     protected listen(target: EventTarget, type: string, handler: EventListener) {
-        target.addEventListener(type, handler);
-        this.removers.push(() => target.removeEventListener(type, handler));
+        const guarded: EventListener = event => {
+            const { mode } = this.interaction;
+            if (mode === 'idle' || (type === 'wheel' && mode !== 'view')) handler(event);
+        };
+        target.addEventListener(type, guarded);
+        this.removers.push(() => target.removeEventListener(type, guarded));
     }
 
-    protected bindGesture(target: HTMLElement, start: EventListener, move: (event: Event, dx: number, dy: number) => void, end: () => void) {
+    protected bindGesture(target: HTMLElement, gesture: Gesture, moving: MovingClassManager,
+                          start: EventListener, move: (event: Event, dx: number, dy: number) => void, end?: () => void) {
         const doc = target.ownerDocument;
         const begin = (event: Event) => {
-            if (this.endGesture) return;
             const touch = event.type === 'touchstart';
             if (!touch && (event as MouseEvent).button !== 0) return;
             const moveType = touch ? 'touchmove' : 'mousemove';
@@ -55,10 +67,15 @@ export class CropperComponent {
                 if (touch) doc.removeEventListener('touchcancel', finish);
                 this.endGesture = undefined;
                 if (event?.cancelable) event.preventDefault();
-                end();
+                this.interaction.mode = 'idle';
+                moving.removeMovingClass();
+                end?.();
             };
 
+            this.interaction.mode = gesture;
             this.endGesture = finish;
+            if (moving.isMoving) moving.removeMovingClass();
+            moving.addMovingClass(gesture);
             doc.addEventListener(moveType, onMove, { passive: false });
             doc.addEventListener(endType, finish);
             if (touch) doc.addEventListener('touchcancel', finish);

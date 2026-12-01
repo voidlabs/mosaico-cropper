@@ -278,6 +278,10 @@ cropper.destroy();
 ```
 
 The core retains image rendering, crop geometry, pan, wheel and the resize handle.
+Each cropper accepts one pan or handle gesture at a time. The mouse button or touch
+that starts it owns the gesture until release or cancellation. During the gesture,
+wheel zoom and programmatic edits remain available. Additional gesture starts,
+surface clicks and double-clicks are ignored. Returning to view mode cancels the gesture.
 It contains no toolbar, zoom slider, edit button, or jQuery registration, even if
 `toolbar: true` is supplied. `core.css` includes only the crop surface, gesture and
 view-mode styles. Use `startEdit()` with your own edit button (or `editTrigger: 'click'`).

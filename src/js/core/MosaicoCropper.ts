@@ -9,6 +9,7 @@ import { ImagePreloader } from '../utils/ImagePreloader.js';
 // Importa il gestore per le classi di movimento
 import { MovingClassManager } from '../utils/MovingClassManager.js';
 // Importa i componenti consolidati per il cropper
+import type { InteractionState } from '../components/CropperComponent.js';
 import { CropperDraggable } from '../components/CropperDraggable.js';
 import { CropperResizer } from '../components/CropperResizer.js';
 // Importa template e helper ottimizzati
@@ -149,18 +150,18 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
 
     let resizer: CropperResizer | undefined;
     let draggable: CropperDraggable | undefined;
-    let editRequested = false;
+    const interaction: InteractionState = { mode: options.editable ? 'idle' : 'view' };
 
     function initializeEditingComponents() {
         if (draggable) return;
-        resizer = new CropperResizer(cropperFrameEl);
+        resizer = new CropperResizer(cropperFrameEl, interaction);
         resizer.initialize(cropModel, rootEl, movingClassManager, widget);
-        draggable = new CropperDraggable(imageCropContainerEl, { shiftWheel: options.shiftWheel });
+        draggable = new CropperDraggable(imageCropContainerEl, { shiftWheel: options.shiftWheel }, interaction);
         draggable.initialize(cropModel, rootEl, movingClassManager);
     }
 
     function enableEditing() {
-        editRequested = true;
+        if (interaction.mode === 'view') interaction.mode = 'idle';
         if (!cropModel) return;
         initializeEditingComponents();
         // Show the editing UI
@@ -169,9 +170,10 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
     }
 
     function disableEditing() {
-        editRequested = false;
         draggable?.cancelGesture();
         resizer?.cancelGesture();
+        movingClassManager.removeMovingClass();
+        interaction.mode = 'view';
         // Hide the editing UI
         rootEl.classList.add('mosaico-cropper--view-mode');
     }
@@ -203,7 +205,7 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
         if (options.editable) {
             initializeEditingComponents();
         } else {
-            if (editRequested) enableEditing();
+            if (interaction.mode !== 'view') enableEditing();
             else disableEditing();
 
             switch (options.editTrigger) {
@@ -227,7 +229,7 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
         rootEl.style.display = display === 'inline' ? 'inline-block' : display;
         rootEl.classList.remove("cropper-hidden");
 
-        if (options.editable || editRequested) rootEl.focus();
+        if (interaction.mode !== 'view') rootEl.focus();
 
         // Trigger ready event - backward compatibility with widget pattern
         lastZoomState = getZoomState();
@@ -362,8 +364,7 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
 
     // Add a click listener to the frame to handle the 'click' trigger mode
     cropperFrameEl.addEventListener('click', () => {
-        const isViewMode = rootEl.classList.contains('mosaico-cropper--view-mode');
-        if (isViewMode && options.editable === false && options.editTrigger === 'click') {
+        if (interaction.mode === 'view' && options.editable === false && options.editTrigger === 'click') {
             enableEditing();
         }
     });

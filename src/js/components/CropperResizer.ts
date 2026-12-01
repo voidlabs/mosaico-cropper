@@ -1,7 +1,7 @@
 import type { CropModel } from '../CropModel.js';
 import type { MovingClassManager } from '../utils/MovingClassManager.js';
 import type { CropperWidget, CropMethod } from '../../types.js';
-import { CropperComponent } from './CropperComponent.js';
+import { CropperComponent, type InteractionState } from './CropperComponent.js';
 
 /**
  * CropperResizer - Resize verticale compatto
@@ -10,8 +10,8 @@ import { CropperComponent } from './CropperComponent.js';
 export class CropperResizer extends CropperComponent {
     handleElement: HTMLElement | null = null;
 
-    constructor(frame: HTMLElement) {
-        super(frame, 'CropperResizer');
+    constructor(frame: HTMLElement, interaction?: InteractionState) {
+        super(frame, 'CropperResizer', interaction);
     }
 
     initialize(cropModel: CropModel, rootEl: HTMLElement, movingClassManager: MovingClassManager, widget: CropperWidget | null = null) {
@@ -35,8 +35,6 @@ export class CropperResizer extends CropperComponent {
             event.preventDefault();
             event.stopPropagation();
             rootEl.focus();
-            if (movingClassManager.isMoving) movingClassManager.removeMovingClass();
-            movingClassManager.addMovingClass('handle');
             lastDeltaY = 0;
             lastHeight = cropModel.getCropHeight();
             lastScale = cropModel.getScale();
@@ -60,9 +58,7 @@ export class CropperResizer extends CropperComponent {
             moveEvent.preventDefault();
         };
         
-        this.bindGesture(this.handleElement, resizeStartHandler, resizeMoveHandler, () => {
-            movingClassManager.removeMovingClass();
-        });
+        this.bindGesture(this.handleElement, 'handle', movingClassManager, resizeStartHandler, resizeMoveHandler);
         this.listen(this.handleElement, 'dblclick', () => {
             cropModel.updateCropHeight(cropModel.getScaledImageSize().height);
         });

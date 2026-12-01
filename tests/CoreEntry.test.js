@@ -495,6 +495,64 @@ describe('Core-only entry', () => {
         }
     });
 
+    it.each(['pan', 'resize'])('lets only the initiating touch control an active %s', operation => {
+        cropper.scale(1.5);
+        const root = container.querySelector('.mo-cropper');
+        const surface = root.querySelector('.outer-image-container');
+        const handle = root.querySelector('.clip-handle');
+        const pan = operation === 'pan';
+        const first = pan ? surface : handle;
+        const second = pan ? handle : surface;
+        const activeClass = pan ? 'cropper-moving-drag' : 'cropper-moving-handle';
+        const geometry = () => [surface.style.left, cropper.cropHeight(), cropper.scale()];
+        const a = { identifier: 1, clientX: 100, clientY: 100 };
+        const b = { identifier: 2, clientX: 200, clientY: 200 };
+        const touch = (target, type, contact, touches) => target.dispatchEvent(
+            new TouchEvent(type, { changedTouches: [contact], touches, bubbles: true, cancelable: true })
+        );
+
+        touch(first, 'touchstart', a, [a]);
+        const before = geometry();
+        touch(second, 'touchstart', b, [a, b]);
+        const moved = { ...b, clientX: 220, clientY: 220 };
+        touch(second, 'touchmove', moved, [a, moved]);
+        touch(second, 'touchend', moved, [a]);
+        surface.click();
+        for (const target of [surface, handle]) target.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+        expect(geometry()).toEqual(before);
+        expect(root.classList.contains(activeClass)).toBe(true);
+
+        const owner = { ...a, clientX: 110, clientY: 110 };
+        touch(first, 'touchmove', owner, [owner]);
+        expect(geometry()).not.toEqual(before);
+        touch(first, 'touchcancel', owner, []);
+        expect(root.classList.contains('cropper-moving')).toBe(false);
+        touch(second, 'touchstart', b, [b]);
+        expect(root.classList.contains(pan ? 'cropper-moving-handle' : 'cropper-moving-drag')).toBe(true);
+        touch(second, 'touchend', b, []);
+    });
+
+    it('ignores editing surface events in view mode after finishEdit', () => {
+        cropper.updateOptions({ editable: false, editTrigger: 'none' });
+        load();
+        cropper.startEdit().scale(1.5);
+        cropper.finishEdit();
+        const root = container.querySelector('.mo-cropper');
+        const surface = root.querySelector('.outer-image-container');
+        const height = cropper.cropHeight();
+        for (const target of [surface, root.querySelector('.clip-handle')]) {
+            target.dispatchEvent(new MouseEvent('mousedown'));
+            document.dispatchEvent(new MouseEvent('mousemove', { clientX: 20, clientY: 20 }));
+            document.dispatchEvent(new MouseEvent('mouseup'));
+            target.dispatchEvent(new MouseEvent('dblclick'));
+        }
+        surface.click();
+        surface.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, shiftKey: true }));
+        expect(cropper.scale()).toBe(1.5);
+        expect(cropper.cropHeight()).toBe(height);
+        expect(root.classList.contains('cropper-moving')).toBe(false);
+    });
+
     it.each(['wheel', 'scale()'])('continues a drag from the zoomed position after %s', source => {
         cropper.scale(1.5);
         const surface = container.querySelector('.outer-image-container');
