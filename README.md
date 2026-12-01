@@ -62,7 +62,7 @@ Calling the factory again for the same image returns its active plugin and appli
 
 ### jQuery (Legacy Support)
 
-If you prefer to use jQuery, the plugin automatically registers itself when jQuery is available.
+The plugin supports jQuery 3.6 and later in the 3.x series, and jQuery 4.x. Load jQuery before the browser bundle to register the plugin automatically.
 
 1.  **Include Files**: Add jQuery and the Mosaico Cropper files.
 
