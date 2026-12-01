@@ -125,6 +125,16 @@ describe('Core-only entry', () => {
         expect(getMosaicoCropper(image)).toBeNull();
     });
 
+    it('uses the explicit original for preload and apply when the preview URL has no transform', () => {
+        cropper.destroy();
+        image.src = '/preview.jpg';
+        cropper = createMosaicoCropper(image, { urlOriginal: '/full.jpg', autoClose: false });
+        expect(ImagePreloader.preload.mock.lastCall[0]).toBe(new URL('/full.jpg', image.baseURI).href);
+        load();
+        cropper.finalizeCrop();
+        expect(new URL(ImagePreloader.preload.mock.lastCall[0], image.baseURI).searchParams.get('url')).toBe('/full.jpg');
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);

@@ -120,7 +120,7 @@ export class UrlHandler {
 
         if (!urlAdapterResult) {
             if (this.options.defaultPrefix !== undefined) {
-                urlData.urlOriginal = src;
+                urlData.urlOriginal ||= src;
                 urlData.urlPrefix = this.options.defaultPrefix;
                 urlData.urlPostfix = src;
             } else {
