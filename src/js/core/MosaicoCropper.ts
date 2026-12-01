@@ -158,6 +158,7 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
         initializeEditingComponents();
         // Show the editing UI
         rootEl.classList.remove('mosaico-cropper--view-mode');
+        if (zoomReady) rootEl.focus();
     }
 
     function disableEditing() {
@@ -186,9 +187,6 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
                 }
             });
         }
-
-        // Use native focus instead of jQuery
-        rootEl.focus();
 
         cropModel.initializeSizes();
         updateCropperMethod();
@@ -220,7 +218,7 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
         rootEl.style.display = display === 'inline' ? 'inline-block' : display;
         rootEl.classList.remove("cropper-hidden");
 
-        rootEl.focus();
+        if (options.editable || editRequested) rootEl.focus();
 
         // Trigger ready event - backward compatibility with widget pattern
         lastZoomState = getZoomState();

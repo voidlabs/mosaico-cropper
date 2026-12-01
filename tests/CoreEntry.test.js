@@ -266,6 +266,28 @@ describe('Core-only entry', () => {
         expect(doc.querySelector('.mo-cropper, .cropper-cropping')).toBeNull();
     });
 
+    it('does not steal focus or apply another editor when a view-only image becomes ready', () => {
+        const onCrop = vi.fn();
+        cropper.updateOptions({ autoClose: true, onCrop });
+        load();
+        cropper.scale(1.5);
+        const firstRoot = document.activeElement;
+        const secondImage = image.cloneNode();
+        container.append(secondImage);
+        const viewer = createFull(secondImage, { editable: false });
+        try {
+            load();
+            expect(document.activeElement).toBe(firstRoot);
+            expect(onCrop).not.toHaveBeenCalled();
+            expect(cropper.scale()).toBe(1.5);
+            viewer.startEdit();
+            expect(document.activeElement).toBe(secondImage.previousElementSibling);
+            expect(onCrop).toHaveBeenCalledOnce();
+        } finally {
+            viewer.destroy();
+        }
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);
