@@ -16,14 +16,10 @@ export class CropperComponent {
     }
 
     getEventCoords(input: Event) {
-        const event = input as Event & Partial<MouseEvent & TouchEvent> & { originalEvent?: Partial<MouseEvent & TouchEvent> };
-        if (event.type?.indexOf('touch') === 0) {
-            const touch = event.originalEvent?.touches?.[0] || event.touches?.[0];
-            return touch ? { x: touch.clientX, y: touch.clientY } : { x: 0, y: 0 };
-        }
-        return { 
-            x: event.clientX || event.originalEvent?.clientX || 0,
-            y: event.clientY || event.originalEvent?.clientY || 0
+        const event = input as MouseEvent & { originalEvent?: Partial<MouseEvent> };
+        return {
+            x: event.clientX ?? event.originalEvent?.clientX ?? 0,
+            y: event.clientY ?? event.originalEvent?.clientY ?? 0
         };
     }
     

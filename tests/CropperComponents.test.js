@@ -191,6 +191,17 @@ describe('CropperComponents', () => {
             expect(mockMovingClassManager.removeMovingClass).toHaveBeenCalledOnce();
         });
 
+        it('uses the initiating touch even when another contact was already down', () => {
+            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager);
+            const other = { identifier: 3, clientX: 400, clientY: 400 };
+            const owner = { identifier: 7, clientX: 40, clientY: 20 };
+            const moved = { ...owner, clientX: 46, clientY: 18 };
+            dispatchTouch(mockElement, 'touchstart', [owner], [other, owner]);
+            dispatchTouch(document, 'touchmove', [other, moved], [other, moved]);
+            expect(mockCropModel.updateCropContainerPanZoom).toHaveBeenLastCalledWith(106, 48);
+            dispatchTouch(document, 'touchend', [moved], [other]);
+        });
+
         it('should handle wheel zoom event', () => {
             
             // Create draggable WITHOUT shiftWheel requirement
@@ -408,39 +419,6 @@ describe('CropperComponents', () => {
             expect(coords).toEqual({ x: 150, y: 200 });
         });
 
-        it('should extract coordinates from touch events', () => {
-            const touchEvent = {
-                touches: [{ clientX: 100, clientY: 150 }],
-                type: 'touchstart'
-            };
-            
-            const coords = getEventCoords(touchEvent);
-            expect(coords).toEqual({ x: 100, y: 150 });
-        });
-
-        it('should handle touch events with multiple touches', () => {
-            const touchEvent = {
-                touches: [
-                    { clientX: 100, clientY: 150 },
-                    { clientX: 200, clientY: 250 }
-                ],
-                type: 'touchmove'
-            };
-            
-            // Should return first touch coordinates
-            const coords = getEventCoords(touchEvent);
-            expect(coords).toEqual({ x: 100, y: 150 });
-        });
-
-        it('should handle empty touch events', () => {
-            const touchEvent = {
-                touches: [],
-                type: 'touchend'
-            };
-            
-            const coords = getEventCoords(touchEvent);
-            expect(coords).toEqual({ x: 0, y: 0 });
-        });
 
         it('should extract coordinates from originalEvent for mouse events', () => {
             const mouseEvent = {
@@ -457,7 +435,7 @@ describe('CropperComponents', () => {
 
         it('should prioritize direct properties over originalEvent for mouse events', () => {
             const mouseEvent = {
-                clientX: 150,
+                clientX: 0,
                 clientY: 200,
                 originalEvent: {
                     clientX: 300,
@@ -467,32 +445,7 @@ describe('CropperComponents', () => {
             };
             
             const coords = getEventCoords(mouseEvent);
-            expect(coords).toEqual({ x: 150, y: 200 });
-        });
-
-        it('should extract coordinates from originalEvent.touches for touch events', () => {
-            const touchEvent = {
-                originalEvent: {
-                    touches: [{ clientX: 250, clientY: 350 }]
-                },
-                type: 'touchstart'
-            };
-            
-            const coords = getEventCoords(touchEvent);
-            expect(coords).toEqual({ x: 250, y: 350 });
-        });
-
-        it('should prioritize originalEvent.touches over touches for touch events', () => {
-            const touchEvent = {
-                touches: [{ clientX: 100, clientY: 150 }],
-                originalEvent: {
-                    touches: [{ clientX: 250, clientY: 350 }]
-                },
-                type: 'touchstart'
-            };
-            
-            const coords = getEventCoords(touchEvent);
-            expect(coords).toEqual({ x: 250, y: 350 });
+            expect(coords).toEqual({ x: 0, y: 200 });
         });
 
         it('should handle mouse events without clientX/clientY', () => {
@@ -516,27 +469,6 @@ describe('CropperComponents', () => {
             expect(coords).toEqual({ x: 150, y: 200 });
         });
 
-        it('should handle touch events with null touches arrays', () => {
-            const touchEvent = {
-                touches: null,
-                originalEvent: {
-                    touches: null
-                },
-                type: 'touchstart'
-            };
-            
-            const coords = getEventCoords(touchEvent);
-            expect(coords).toEqual({ x: 0, y: 0 });
-        });
 
-        it('should handle touch events where originalEvent is null', () => {
-            const touchEvent = {
-                originalEvent: null,
-                type: 'touchstart'
-            };
-            
-            const coords = getEventCoords(touchEvent);
-            expect(coords).toEqual({ x: 0, y: 0 });
-        });
     });
 });
