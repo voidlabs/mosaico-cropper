@@ -160,7 +160,7 @@ For development, run `npm run typecheck`, `npm test -- --run`, and `npm run buil
 
 ### Custom URL Adapter Configuration
 
-For custom URL adapters, you can provide an object with the following properties:
+A `fromSrc` pattern map derives its parser from method-specific string templates in `toSrc`. To generate URLs with functions, supply an explicit `fromSrc` parser function or pattern string.
 
 ```javascript
 $('#my-image').mosaicoCropper({

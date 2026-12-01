@@ -117,6 +117,14 @@ describe('Core-only entry', () => {
         expect(cropper.cropHeight()).toBe(1);
     });
 
+    it('reports the offending method when a pattern map receives a function', () => {
+        cropper.destroy();
+        expect(() => createMosaicoCropper(image, {
+            urlAdapter: { fromSrc: { urlPrefix: '.*' }, toSrc: { resize: () => '/image' } }
+        })).toThrow(/string URL template for resize/);
+        expect(getMosaicoCropper(image)).toBeNull();
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);

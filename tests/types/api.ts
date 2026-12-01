@@ -36,3 +36,9 @@ document.createElement('img').addEventListener('mosaicocropperzoomchange', event
     void zoom;
 });
 const fullPlugin: import('../../src/package.js').MosaicoCropperPlugin = cropper;
+
+// @ts-expect-error A pattern map derives its parser from string templates.
+const invalidAdapter: UrlAdapter = { fromSrc: { urlPrefix: '.*' }, toSrc: { resize: () => '/image' } };
+const explicitParser: UrlAdapter = { fromSrc: () => null, toSrc: { resize: crop => '/image?w=' + crop.width } };
+void invalidAdapter;
+void explicitParser;

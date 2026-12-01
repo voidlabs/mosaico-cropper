@@ -100,11 +100,13 @@ export class UrlHandler {
         let fromSrc = this.options.fromSrc;
         if (typeof fromSrc == 'object') {
             const toSrc = this.options.toSrc;
-            if (typeof toSrc !== 'object') throw new Error('Pattern maps require method-specific URL templates');
+            if (!toSrc || typeof toSrc !== 'object') throw new Error('Pattern maps require method-specific URL templates');
             const patterns = [];
-            for (const p in toSrc) if (Object.prototype.hasOwnProperty.call(toSrc, p)) {
-                // escaping regexp special chars, excluding {} that we use for tokens.
-                const template = (toSrc as Partial<Record<CropMethod, string>>)[p as CropMethod]!;
+            for (const [method, template] of Object.entries(toSrc)) {
+                if (typeof template !== 'string') {
+                    throw new TypeError('Pattern maps require a string URL template for ' + method);
+                }
+                // Escape regexp special characters except token braces.
                 patterns.push(template.replace(/[.*+?^$()|[\]\\]/g, '\\$&'));
             }
             const composedPattern = "("+patterns.join("|")+")";

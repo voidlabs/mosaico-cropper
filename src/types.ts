@@ -15,11 +15,16 @@ export interface CropResult extends Size {
 }
 export type ParsedUrl = Record<string, string | undefined>;
 export type UrlTemplate = string | ((crop: CropResult) => string);
-export interface UrlAdapter {
-    fromSrc: string | Record<string, string> | ((src: string) => ParsedUrl | null);
-    toSrc: UrlTemplate | Partial<Record<CropMethod, UrlTemplate>>;
-    defaultPrefix?: string;
-}
+export type UrlAdapter = { defaultPrefix?: string } & (
+    | {
+        fromSrc: Record<string, string>;
+        toSrc: Partial<Record<CropMethod, string>>;
+    }
+    | {
+        fromSrc: string | ((src: string) => ParsedUrl | null);
+        toSrc: UrlTemplate | Partial<Record<CropMethod, UrlTemplate>>;
+    }
+);
 export interface CropperEventMap {
     cropperready: null;
     zoomchange: ZoomState;
