@@ -303,6 +303,23 @@ describe('Core-only entry', () => {
         expect(new URL(url, image.baseURI).searchParams.get('url')).toBe('/full.jpg');
     });
 
+    it.each(['destroy', 'apply'])('only removes a loading class the cropper added on %s', operation => {
+        cropper.destroy();
+        for (const preexisting of [false, true]) {
+            image.classList.toggle('app-loading', preexisting);
+            cropper = createMosaicoCropper(image, { autoClose: false, imgLoadingClass: 'app-loading' });
+            expect(image.classList.contains('app-loading')).toBe(true);
+            load();
+            if (operation === 'apply') {
+                cropper.finalizeCrop();
+                load();
+            } else {
+                cropper.destroy();
+            }
+            expect(image.classList.contains('app-loading')).toBe(preexisting);
+        }
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);

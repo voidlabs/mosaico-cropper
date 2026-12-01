@@ -494,7 +494,7 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
         try {
             const anchor = picture ?? imgEl;
             anchor.parentNode!.insertBefore(rootEl, anchor);
-            if (options.imgLoadingClass) {
+            if (options.imgLoadingClass && !imgEl.classList.contains(options.imgLoadingClass)) {
                 imgEl.classList.add(options.imgLoadingClass);
                 loadingClassAdded = true;
             }
