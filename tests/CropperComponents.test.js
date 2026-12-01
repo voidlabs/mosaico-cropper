@@ -11,6 +11,10 @@ import {
 
 const getEventCoords = event => new CropperComponent(document.createElement('div'), 'test').getEventCoords(event);
 
+function dispatchTouch(target, type, changedTouches, touches) {
+    target.dispatchEvent(new TouchEvent(type, { changedTouches, touches, cancelable: true }));
+}
+
 describe('CropperComponents', () => {
     let mockCropModel, mockRootEl, mockMovingClassManager, mockWidget;
     
@@ -31,15 +35,16 @@ describe('CropperComponents', () => {
         const component = new Component(frame);
         component.initialize(mockCropModel, mockRootEl, mockMovingClassManager, mockWidget);
         const target = component.handleElement ?? frame;
-        target.dispatchEvent(new Event('touchstart'));
-        document.dispatchEvent(new Event('touchmove'));
-        document.dispatchEvent(new Event('touchcancel'));
-        document.dispatchEvent(new Event('touchmove'));
+        const finger = { identifier: 0, clientX: 10, clientY: 10 };
+        dispatchTouch(target, 'touchstart', [finger], [finger]);
+        dispatchTouch(document, 'touchmove', [finger], [finger]);
+        dispatchTouch(document, 'touchcancel', [finger], []);
+        dispatchTouch(document, 'touchmove', [finger], [finger]);
         expect(mockCropModel[update]).toHaveBeenCalledTimes(1);
         expect(mockMovingClassManager.removeMovingClass).toHaveBeenCalledTimes(1);
-        target.dispatchEvent(new Event('touchstart'));
+        dispatchTouch(target, 'touchstart', [finger], [finger]);
         component.destroy();
-        document.dispatchEvent(new Event('touchmove'));
+        dispatchTouch(document, 'touchmove', [finger], [finger]);
         expect(mockCropModel[update]).toHaveBeenCalledTimes(1);
         expect(mockMovingClassManager.removeMovingClass).toHaveBeenCalledTimes(2);
     });
@@ -160,6 +165,30 @@ describe('CropperComponents', () => {
             expect(draggable.hasDragged).toBe(false);
             
             vi.useRealTimers();
+        });
+
+        it.each(['touchend', 'touchcancel'])('continues panning after %s for another finger', release => {
+            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager);
+            const first = { identifier: 0, clientX: 20, clientY: 30 };
+            const second = { identifier: 1, clientX: 300, clientY: 400 };
+            const moved = { ...first, clientX: 35, clientY: 40 };
+            const update = mockCropModel.updateCropContainerPanZoom;
+
+            dispatchTouch(mockElement, 'touchstart', [first], [first]);
+            dispatchTouch(mockElement, 'touchstart', [second], [second, first]);
+            dispatchTouch(document, 'touchmove', [second], [second, first]);
+            expect(update).not.toHaveBeenCalled();
+            dispatchTouch(document, 'touchmove', [first], [second, first]);
+            expect(update).toHaveBeenLastCalledWith(100, 50);
+            dispatchTouch(document, release, [second], [first]);
+            dispatchTouch(document, 'touchmove', [moved], [moved]);
+            expect(update).toHaveBeenLastCalledWith(115, 60);
+            expect(mockMovingClassManager.removeMovingClass).not.toHaveBeenCalled();
+
+            dispatchTouch(document, release, [moved], []);
+            dispatchTouch(document, 'touchmove', [second], [second]);
+            expect(update).toHaveBeenCalledTimes(2);
+            expect(mockMovingClassManager.removeMovingClass).toHaveBeenCalledOnce();
         });
 
         it('should handle wheel zoom event', () => {

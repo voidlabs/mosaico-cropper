@@ -32,16 +32,23 @@ export class CropperComponent {
             if (!touch && (event as MouseEvent).button !== 0) return;
             const moveType = touch ? 'touchmove' : 'mousemove';
             const endType = touch ? 'touchend' : 'mouseup';
-            const origin = this.getEventCoords(event);
+            const finger = touch ? (event as TouchEvent).changedTouches[0] : undefined;
+            if (touch && !finger) return;
+            const origin = finger ? { x: finger.clientX, y: finger.clientY } : this.getEventCoords(event);
+            const changedFinger = (event: Event) => Array.from((event as TouchEvent).changedTouches)
+                .find(contact => contact.identifier === finger?.identifier);
             // Snapshot the component border box before dragging moves it or resizing changes its height.
             const bounds = this.element.getBoundingClientRect();
             const localX = bounds.width && this.element.offsetWidth ? this.element.offsetWidth / bounds.width : 1;
             const localY = bounds.height && this.element.offsetHeight ? this.element.offsetHeight / bounds.height : 1;
             const onMove = (event: Event) => {
-                const point = this.getEventCoords(event);
+                const contact = finger && changedFinger(event);
+                if (finger && !contact) return;
+                const point = contact ? { x: contact.clientX, y: contact.clientY } : this.getEventCoords(event);
                 move(event, (point.x - origin.x) * localX, (point.y - origin.y) * localY);
             };
             const finish = (event?: Event) => {
+                if (event && finger && !changedFinger(event)) return;
                 if (event && !touch && (event as MouseEvent).button !== 0) return;
                 doc.removeEventListener(moveType, onMove);
                 doc.removeEventListener(endType, finish);
