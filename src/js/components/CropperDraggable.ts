@@ -18,7 +18,7 @@ export class CropperDraggable extends CropperComponent {
     }
     
     initialize(cropModel: CropModel, rootEl: HTMLElement, movingClassManager: MovingClassManager) {
-        let startLeft: number, startTop: number;
+        let drag: { left: number; top: number; deltaX: number; deltaY: number } | undefined;
         
         // Event handler for drag start
         const dragStartHandler = (event: Event) => {
@@ -26,8 +26,7 @@ export class CropperDraggable extends CropperComponent {
             clearTimeout(this.dragReset);
             this.hasDragged = false;
             
-            startLeft = cropModel.getContainerLeft();
-            startTop = cropModel.getContainerTop();
+            drag = { left: cropModel.getContainerLeft(), top: cropModel.getContainerTop(), deltaX: 0, deltaY: 0 };
             
             rootEl.focus();
             movingClassManager.addMovingClass('drag');
@@ -35,16 +34,20 @@ export class CropperDraggable extends CropperComponent {
         
         // Event handler for drag move
         const dragMoveHandler = (moveEvent: Event, deltaX: number, deltaY: number) => {
+            if (!drag) return;
+            drag.deltaX = deltaX;
+            drag.deltaY = deltaY;
             if (Math.abs(deltaX) > 2 || Math.abs(deltaY) > 2) {
                 this.hasDragged = true;
             }
             
-            cropModel.updateCropContainerPanZoom(Math.round(startLeft + deltaX), Math.round(startTop + deltaY));
+            cropModel.updateCropContainerPanZoom(Math.round(drag.left + deltaX), Math.round(drag.top + deltaY));
             moveEvent.preventDefault();
         };
         
         // Event handler for drag end
         this.bindGesture(this.element, dragStartHandler, dragMoveHandler, () => {
+            drag = undefined;
             movingClassManager.removeMovingClass();
             if (this.hasDragged) {
                 this.dragReset = setTimeout(() => { this.hasDragged = false; }, 100);
@@ -68,7 +71,11 @@ export class CropperDraggable extends CropperComponent {
                 const yp = (event.offsetY || 0) / scaledSize.height;
                 
                 const newScale = delta > 0 ? cropModel.getScale() * 1.1 : cropModel.getScale() / 1.1;
-                cropModel.updateScale(newScale, xp, yp);
+                if (cropModel.updateScale(newScale, xp, yp) && drag) {
+                    // Gesture deltas still refer to the original pointer-down position.
+                    drag.left = cropModel.getContainerLeft() - drag.deltaX;
+                    drag.top = cropModel.getContainerTop() - drag.deltaY;
+                }
             }
             
             event.preventDefault();

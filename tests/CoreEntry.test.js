@@ -466,6 +466,29 @@ describe('Core-only entry', () => {
         }
     });
 
+    it('continues a drag from the zoomed position after each wheel event', () => {
+        cropper.scale(1.5);
+        const surface = container.querySelector('.outer-image-container');
+        const position = () => [parseFloat(surface.style.left), parseFloat(surface.style.top)];
+        const move = (x, y) => document.dispatchEvent(new MouseEvent('mousemove', { clientX: x, clientY: y }));
+        surface.dispatchEvent(new MouseEvent('mousedown', { clientX: 100, clientY: 100 }));
+        move(120, 110);
+        let x = 120, y = 110;
+        for (const deltaY of [-100, 100]) {
+            const before = position();
+            const wheel = new WheelEvent('wheel', { deltaY, shiftKey: true });
+            Object.defineProperties(wheel, { offsetX: { value: 250 }, offsetY: { value: 150 } });
+            surface.dispatchEvent(wheel);
+            const zoomed = position();
+            expect(zoomed).not.toEqual(before);
+            move(x, y);
+            expect(position()).toEqual(zoomed);
+            move(++x, --y);
+            expect(position()).toEqual([zoomed[0] + 1, zoomed[1] - 1]);
+        }
+        document.dispatchEvent(new MouseEvent('mouseup'));
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);
