@@ -230,7 +230,7 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
         rootEl.style.display = display === 'inline' ? 'inline-block' : display;
         rootEl.classList.remove("cropper-hidden");
 
-        if (interaction.mode !== 'view') rootEl.focus();
+        if (interaction.mode !== 'view') rootEl.focus({ preventScroll: true });
 
         // Trigger ready event - backward compatibility with widget pattern
         lastZoomState = getZoomState();

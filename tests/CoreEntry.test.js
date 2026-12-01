@@ -266,6 +266,16 @@ describe('Core-only entry', () => {
         expect(doc.querySelector('.mo-cropper, .cropper-cropping')).toBeNull();
     });
 
+    it('focuses an editable cropper without scrolling when its image becomes ready', () => {
+        cropper.destroy();
+        cropper = createMosaicoCropper(image, { editable: true });
+        const root = container.querySelector('.mo-cropper');
+        const focus = vi.spyOn(root, 'focus');
+        load();
+        expect(document.activeElement).toBe(root);
+        expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    });
+
     it('does not steal focus or apply another editor when a view-only image becomes ready', () => {
         const onCrop = vi.fn();
         cropper.updateOptions({ autoClose: true, onCrop });
