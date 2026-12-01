@@ -280,6 +280,10 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
             ImagePreloader.preload(url, (_img, src) => {
                 if (disposing || pendingApply !== failed) return;
                 imgEl.setAttribute('src', src);
+                imgEl.removeAttribute('srcset');
+                for (let sibling = imgEl.previousElementSibling; imgEl.parentElement?.localName === 'picture' && sibling; sibling = sibling.previousElementSibling) {
+                    if (sibling.localName === 'source') sibling.removeAttribute('srcset');
+                }
                 dispose();
             }, (_src, error) => failed(error));
         } catch (error) {
@@ -325,10 +329,19 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
     // Inizializza il MovingClassManager
     const movingClassManager = new MovingClassManager(rootEl);
 
-    const urlData = urlAdapterFromSrc(options.urlAdapter!, options, imgEl.src);
-
-    // Use modern Object.assign instead of DomUtils.extend
-    Object.assign(options, urlData);
+    const picture = imgEl.parentElement?.localName === 'picture' ? imgEl.parentElement : null;
+    const responsive = !!(imgEl.srcset || picture?.querySelector('source[srcset]'));
+    const configuredOptions = options;
+    function resolveOriginal(src: string) {
+        options = { ...configuredOptions };
+        Object.assign(options, urlAdapterFromSrc(options.urlAdapter!, options, src));
+        const original = options.urlOriginal || (options.urlPrefix || '') + (options.urlPostfix || '');
+        // Legacy adapters can return an unqualified host followed by an image path.
+        const hostAndPath = /^(?:localhost|(?:[a-z0-9-]+\.)+[a-z0-9-]+|\[[0-9a-f:]+\])(?::\d+)?\//i;
+        return new URL(hostAndPath.test(original) ? 'http://' + original : original, imgEl.baseURI).href;
+    }
+    const waitingForCandidate = responsive && !imgEl.currentSrc && !imgEl.complete;
+    const fullOriginalImgUrl = waitingForCandidate ? null : resolveOriginal((responsive && imgEl.currentSrc) || imgEl.src);
     const
         // Use native querySelector instead of jQuery find
         clippedEl = rootEl.querySelector<HTMLElement>(".clipped")!,
@@ -360,11 +373,6 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
 
     // CropModel will be initialized later with complete data
     let cropModel: CropModel;
-
-    const originalSrc = options.urlOriginal || (options.urlPrefix || '') + (options.urlPostfix || '');
-    // Legacy adapters can return an unqualified host followed by an image path.
-    const hostAndPath = /^(?:localhost|(?:[a-z0-9-]+\.)+[a-z0-9-]+|\[[0-9a-f:]+\])(?::\d+)?\//i;
-    const fullOriginalImgUrl = new URL(hostAndPath.test(originalSrc) ? 'http://' + originalSrc : originalSrc, imgEl.baseURI).href;
 
     function scale(): number;
     function scale(value: number): CropperInstance;
@@ -482,14 +490,22 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
 
     return () => {
         try {
-            imgEl.parentNode!.insertBefore(rootEl, imgEl);
+            const anchor = picture ?? imgEl;
+            anchor.parentNode!.insertBefore(rootEl, anchor);
             if (options.imgLoadingClass) {
                 imgEl.classList.add(options.imgLoadingClass);
                 loadingClassAdded = true;
             }
-            ImagePreloader.preload(fullOriginalImgUrl, originalLoaded, () => {
+            const preload = (url: string) => ImagePreloader.preload(url, originalLoaded, () => {
                 if (!disposing) setTimeout(dispose);
             });
+            if (fullOriginalImgUrl === null) {
+                imgEl.decode().then(() => {
+                    if (!disposing) preload(resolveOriginal(imgEl.currentSrc || imgEl.src));
+                }).catch(() => { if (!disposing) dispose(); });
+            } else {
+                preload(fullOriginalImgUrl);
+            }
         } catch (error) {
             dispose(true);
             throw error;

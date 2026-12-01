@@ -222,6 +222,30 @@ describe('Core-only entry', () => {
         expect(image.src).toBe(url.href);
     });
 
+    it('uses the selected responsive candidate and retires candidates only after success', () => {
+        cropper.destroy();
+        const picture = document.createElement('picture');
+        const source = document.createElement('source');
+        source.srcset = '/art.jpg';
+        container.append(picture);
+        picture.append(source, image);
+        image.srcset = '/large.jpg 2x';
+        Object.defineProperty(image, 'currentSrc', { value: new URL('/art.jpg', image.baseURI).href });
+        cropper = createMosaicoCropper(image, { autoClose: false });
+        expect(ImagePreloader.preload.mock.lastCall[0]).toBe(image.currentSrc);
+        load();
+        cropper.finalizeCrop();
+        const [url, , fail] = ImagePreloader.preload.mock.lastCall;
+        fail(url, new Event('error'));
+        expect(source.srcset).toBe('/art.jpg');
+        expect(image.srcset).toBe('/large.jpg 2x');
+        cropper.finalizeCrop();
+        load();
+        expect(image.srcset).toBe('');
+        expect(source.srcset).toBe('');
+        expect(image.getAttribute('src')).toBe(url);
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);

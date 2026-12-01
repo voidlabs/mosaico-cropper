@@ -122,6 +122,8 @@ Public types include `CropperOptions`, `ZoomState`, `CropResult`, `UrlAdapter`,
 existing `urladapters.js` demo registry to resolve service names into objects.
 For development, run `npm run typecheck`, `npm test -- --run`, and `npm run build`.
 
+For an image with `srcset` or `<picture>`, editing starts from the browser-selected source. A successful apply replaces the responsive candidates with the single crop URL. Cancelling or a failed apply preserves the candidates.
+
 ### Core Options
 
 - **`toolbar`** (boolean, default: `true`): Set to `false` to omit the built-in Fit / zoom / Apply controls. Pan, wheel zoom, resize, edit triggers and programmatic controls remain available.
