@@ -148,7 +148,7 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
             rootEl.addEventListener('focusout', function(a) {
                 // On ie11 we have to use the contains method to check for real "focusout" events.
                 // Non chiudere se stiamo già salvando/chiudendo
-                if ((a.relatedTarget == null || !rootEl.contains(a.relatedTarget as Node)) && !('delegatedTarget' in a) && !disposing && !closing) {
+                if ((a.relatedTarget == null || !rootEl.contains(a.relatedTarget as Node)) && !('delegatedTarget' in a) && !disposing && !pendingApply) {
                     if (options.editable === false) {
                         // In temporary edit mode, clicking out should save and return to view mode
                         disableEditing();
@@ -217,7 +217,10 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
         }
     }
 
-    function changed(_reason?: string) { // n
+    function changed(reason?: string) {
+        if (pendingApply && (reason === 'scaleChanged' || reason === 'containerPositionChanged' || reason === 'cropSizeChanged')) {
+            pendingApply(new DOMException('Crop changed during apply', 'AbortError'));
+        }
         updateCropperMethod();
         // Use native classList instead of jQuery addClass
         rootEl.classList.add("cropper-has-changes");
@@ -231,27 +234,28 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
     }
 
     function updateAndDispose() {
-        if (closing || disposing || !cropModel) return;
-        closing = true;
+        if (pendingApply || disposing || !cropModel) return;
+        pendingApply = failed;
 
         function failed(error: unknown) {
-            if (disposing) return;
+            if (disposing || pendingApply !== failed) return;
             rootEl.classList.remove('cropper-loading');
             rootEl.classList.add('cropper-has-changes');
-            closing = false;
+            pendingApply = undefined;
             widget?._trigger('croperror', null, { error });
         }
 
         try {
             const crop = getCurrentComputedSizes();
             const url = urlAdapterToSrc(options.urlAdapter!, options, crop);
+            if (disposing || pendingApply !== failed) return;
             widget?._trigger('crop', null, { url, crop });
-            if (disposing) return;
+            if (disposing || pendingApply !== failed) return;
 
             rootEl.classList.add('cropper-loading');
             rootEl.classList.remove('cropper-has-changes');
             ImagePreloader.preload(url, (_img, src) => {
-                if (disposing) return;
+                if (disposing || pendingApply !== failed) return;
                 imgEl.setAttribute('src', src);
                 dispose();
             }, (_src, error) => failed(error));
@@ -318,7 +322,7 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
     });
     
     let disposing = false;
-    let closing = false;
+    let pendingApply: ((error: unknown) => void) | undefined;
     let loadingClassAdded = false;
     
     let originalImageSize: Size;

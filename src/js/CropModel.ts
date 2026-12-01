@@ -199,12 +199,12 @@ export class CropModel {
     updateCropperFrameSize(newCropHeight?: number, newCropWidth?: number) {
         let changed = false;
         
-        if (newCropHeight !== undefined) {
-            this.state.crop.height = parseInt(String(newCropHeight));
+        if (newCropHeight !== undefined && Math.trunc(newCropHeight) !== this.state.crop.height) {
+            this.state.crop.height = Math.trunc(newCropHeight);
             changed = true;
         }
-        if (newCropWidth !== undefined) {
-            this.state.crop.width = parseInt(String(newCropWidth));
+        if (newCropWidth !== undefined && Math.trunc(newCropWidth) !== this.state.crop.width) {
+            this.state.crop.width = Math.trunc(newCropWidth);
             changed = true;
         }
 

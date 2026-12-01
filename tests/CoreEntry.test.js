@@ -121,6 +121,27 @@ describe('Core-only entry', () => {
         cropper.finalizeCrop(); load();
         expect(container.querySelector('.mo-cropper')).toBeNull();
     });
+    it('ignores stale apply callbacks after further edits, including during a retry', () => {
+        const original = image.src;
+        const errors = vi.fn();
+        image.addEventListener('mosaicocroppercroperror', errors);
+        cropper.scale(1).finalizeCrop();
+        const [oldUrl, oldSuccess, oldFailure] = ImagePreloader.preload.mock.lastCall;
+        cropper.scale(1.5);
+        expect(errors.mock.calls[0][0].detail.data.error.name).toBe('AbortError');
+        cropper.finalizeCrop();
+        const [newUrl, newSuccess] = ImagePreloader.preload.mock.lastCall;
+        oldFailure(oldUrl, new Event('error'));
+        oldSuccess({}, oldUrl);
+        expect(errors).toHaveBeenCalledOnce();
+        expect(image.src).toBe(original);
+        expect(cropper.scale()).toBe(1.5);
+        expect(container.querySelector('.cropper-loading')).toBeTruthy();
+        newSuccess({}, newUrl);
+        expect(image.getAttribute('src')).toBe(newUrl);
+        expect(getMosaicoCropper(image)).toBeNull();
+    });
+
     it('preserves the crop after a failed apply and accepts a retry', () => {
         const original = image.src;
         const crops = vi.fn();

@@ -257,7 +257,7 @@ $('#image').on('mosaicocroppercropheight', function(event) {
 });
 ```
 
-The `mosaicocroppercrop` event fires after the final URL has been generated and before it is preloaded and applied to the original image. It is also available as an `onCrop(event, data)` option callback. If URL generation or final preload fails, `onCroperror(event, { error })` and the `mosaicocroppercroperror` event report the failure. The editor retains the crop so the user can retry.
+The `mosaicocroppercrop` event fires after the final URL has been generated and before it is preloaded and applied to the original image. It is also available as an `onCrop(event, data)` option callback. If URL generation or final preload fails, `onCroperror(event, { error })` and the `mosaicocroppercroperror` event report the failure. The editor retains the crop so the user can retry. Editing the geometry during preload cancels that apply attempt and reports an `AbortError` through the same callback and event.
 
 ## Accessibility
 
