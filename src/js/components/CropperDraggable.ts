@@ -73,7 +73,7 @@ export class CropperDraggable extends CropperComponent {
             const event = input as WheelEvent;
             if (event.deltaY === 0 || (this.shiftWheel && !event.shiftKey)) return;
 
-            rootEl.focus();
+            rootEl.focus({ preventScroll: true });
             if (this.interaction.mode === 'idle') {
                 movingClassManager.addMovingClass('wheel');
                 movingClassManager.setAutoRemoveTimeout(500);

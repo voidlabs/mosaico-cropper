@@ -593,6 +593,21 @@ describe('Core-only entry', () => {
         expect(root.classList.contains('cropper-moving')).toBe(false);
     });
 
+    it('takes focus without scrolling on the first wheel zoom', () => {
+        const other = document.createElement('button');
+        container.append(other);
+        other.focus();
+        const root = container.querySelector('.mo-cropper');
+        const focus = vi.spyOn(root, 'focus');
+        const scale = cropper.scale();
+        const wheel = new WheelEvent('wheel', { deltaY: -10, cancelable: true });
+        root.querySelector('.outer-image-container').dispatchEvent(wheel);
+        expect(document.activeElement).toBe(root);
+        expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+        expect(wheel.defaultPrevented).toBe(true);
+        expect(cropper.scale()).toBeGreaterThan(scale);
+    });
+
     it.each(['idle', 'drag', 'handle'])('leaves horizontal wheel scrolling to the browser during %s', mode => {
         cropper.scale(1);
         const root = container.querySelector('.mo-cropper');
