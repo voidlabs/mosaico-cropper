@@ -170,6 +170,8 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
 
     function disableEditing() {
         editRequested = false;
+        draggable?.cancelGesture();
+        resizer?.cancelGesture();
         // Hide the editing UI
         rootEl.classList.add('mosaico-cropper--view-mode');
     }

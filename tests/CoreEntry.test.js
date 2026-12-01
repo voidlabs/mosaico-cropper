@@ -535,6 +535,36 @@ describe('Core-only entry', () => {
         expect(root.classList.contains('mosaico-cropper--view-mode')).toBe(true);
         expect(root.querySelector('button, input')).toBeNull();
     });
+    it.each(['.outer-image-container', '.clip-handle'])('ends the active gesture on %s when editing finishes', selector => {
+        cropper.updateOptions({ editable: false, autoClose: false });
+        load();
+        cropper.startEdit();
+        cropper.scale(1.5);
+        const root = container.querySelector('.mo-cropper');
+        const surface = root.querySelector('.outer-image-container');
+        Object.defineProperty(root.querySelector('.cropper-frame'), 'offsetHeight', { get: () => cropper.cropHeight() });
+        const start = () => root.querySelector(selector).dispatchEvent(new MouseEvent('mousedown'));
+        const move = delta => document.dispatchEvent(new MouseEvent('mousemove', { clientX: delta, clientY: delta }));
+        const geometry = () => [surface.style.left, cropper.cropHeight()];
+
+        start();
+        move(10);
+        expect(root.classList.contains('cropper-moving')).toBe(true);
+        const stopped = geometry();
+        cropper.finishEdit();
+        expect(root.classList.contains('cropper-moving')).toBe(false);
+        move(20);
+        expect(geometry()).toEqual(stopped);
+        cropper.startEdit();
+        move(30);
+        expect(geometry()).toEqual(stopped);
+        document.dispatchEvent(new MouseEvent('mouseup'));
+        start();
+        move(10);
+        expect(geometry()).not.toEqual(stopped);
+        document.dispatchEvent(new MouseEvent('mouseup'));
+    });
+
     it('starts editing after preload and pans with the loaded model', () => {
         cropper.updateOptions({ editable: false });
         cropper.startEdit();

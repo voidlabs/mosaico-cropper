@@ -61,8 +61,12 @@ export class CropperComponent {
         this.listen(target, 'touchstart', begin);
     }
 
-    destroy() {
+    cancelGesture() {
         this.endGesture?.();
+    }
+
+    destroy() {
+        this.cancelGesture();
         for (const remove of this.removers) remove();
         this.removers = [];
     }
