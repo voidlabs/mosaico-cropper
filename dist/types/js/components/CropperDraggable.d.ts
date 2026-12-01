@@ -7,11 +7,11 @@ import { CropperComponent } from './CropperComponent.js';
  */
 export declare class CropperDraggable extends CropperComponent {
     shiftWheel: boolean;
-    rootEl: HTMLElement | null;
+    private dragReset?;
     hasDragged: boolean;
     constructor(element: HTMLElement, options?: {
         shiftWheel?: boolean;
     });
-    initialize(cropModel: CropModel, rootEl: HTMLElement, movingClassManager: MovingClassManager, onChanged: (reason?: string) => void): void;
+    initialize(cropModel: CropModel, rootEl: HTMLElement, movingClassManager: MovingClassManager): void;
     destroy(): void;
 }

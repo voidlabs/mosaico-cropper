@@ -73,8 +73,7 @@ export class CropModel {
     }
 
     getMaxScale() {
-        if (typeof this.options.maxScale !== 'undefined') return this.options.maxScale;
-        else return 2;
+        return Math.max(this.state.minScale, this.options.maxScale ?? 2);
     }
 
     getContainerLeft() {
@@ -116,8 +115,15 @@ export class CropModel {
 
     /** PURE CALCULATIONS **/
 
-    getCurrentComputedMethod() {
-        return this.getCurrentComputedSizes().method;
+    getCurrentComputedMethod({ width, height } = this.getScaledImageSize()): CropMethod {
+        const { left, top } = this.state.container;
+        const right = width - this.state.crop.width + left;
+        const bottom = height - this.state.crop.height + top;
+        if (Math.abs(-left - right) <= 1 && Math.abs(-top - bottom) <= 1 && (left === 0 || top === 0)) {
+            if (left === 0 && top === 0) return this.state.scale === 1 ? 'original' : 'resize';
+            return 'cover';
+        }
+        return this.processedOptions.resizeWidth !== undefined ? 'resizecrop' : 'cropresize';
     }
 
     getCurrentComputedSizes() {
@@ -128,9 +134,7 @@ export class CropModel {
             scale = this.state.scale;
 
         const l = -this.state.container.left,
-            r = width - this.state.crop.width + this.state.container.left,
-            t = -this.state.container.top,
-            b = height - this.state.crop.height + this.state.container.top;
+            t = -this.state.container.top;
 
         // TODO should get this from an option, but maybe not the way 
         let ppp = 1;
@@ -139,7 +143,7 @@ export class CropModel {
         if (ppp * scale > 1) ppp = Math.ceil(1 / scale);
 
         const res: CropResult = {
-            method: 'cropresize', cropX2: 0, cropY2: 0,
+            method: this.getCurrentComputedMethod(scaledSize), cropX2: 0, cropY2: 0,
             resizeWidth: Math.round(width * ppp),
             resizeHeight: Math.round(height * ppp),
             offsetX: Math.round(Math.max(0, -this.state.container.left) * ppp),
@@ -155,15 +159,6 @@ export class CropModel {
 
         res.cropX2 = res.cropX + res.cropWidth;
         res.cropY2 = res.cropY + res.cropHeight;
-
-        const dx = Math.abs(l-r),
-            dy = Math.abs(t-b);
-
-        res.method = this.processedOptions.resizeWidth !== undefined ? 'resizecrop' : 'cropresize';
-        if (dx <= 1 && dy <= 1 && (l === 0 || t === 0)) {
-            if (l === 0 && t === 0) res.method = scale !== 1 ? 'resize' : 'original';
-            else res.method = 'cover';
-        }
 
         return res;
     }
@@ -356,10 +351,10 @@ export class CropModel {
         } else if (typeof this.options.cropX2 !== 'undefined' || typeof this.options.cropWidth !== 'undefined') {
             // cropresize
             // TODO error reporting for missing mandatory parameters.
-            if (this.processedOptions.cropWidth == undefined) this.processedOptions.cropWidth = this.options.cropX2! - this.options.cropX!;
-            if (this.processedOptions.cropHeight == undefined) this.processedOptions.cropHeight = this.options.cropY2! - this.options.cropY!;
-            if (this.processedOptions.cropX == undefined) this.processedOptions.cropX = 0;
-            if (this.processedOptions.cropY == undefined) this.processedOptions.cropY = 0;
+            this.processedOptions.cropX ??= 0;
+            this.processedOptions.cropY ??= 0;
+            this.processedOptions.cropWidth ??= this.options.cropX2! - this.processedOptions.cropX;
+            this.processedOptions.cropHeight ??= this.options.cropY2! - this.processedOptions.cropY;
             newScale = this.processedOptions.width! / this.processedOptions.cropWidth;
             newCropHeight = this.processedOptions.height || this.processedOptions.cropHeight! * newScale;
             newWidth = this.processedOptions.width;
@@ -373,7 +368,7 @@ export class CropModel {
             const resizedSize = this.getScaledImageSize(newScale);
             newLeft = Math.round((newWidth - resizedSize.width) / 2);
             newTop = Math.round((newCropHeight - resizedSize.height) / 2);
-        } else if (typeof this.processedOptions.width!) {
+        } else if (this.processedOptions.width !== undefined) {
             // resize
             newScale = this.processedOptions.width! / this.originalImageSize.width;
             newCropHeight = Math.round(this.originalImageSize.height * newScale);
@@ -381,7 +376,7 @@ export class CropModel {
             newLeft = 0;
             newTop = 0;
         } else {
-            // TODO error reporting unexpected parameters
+            throw new Error('CropModel requires a target width');
         }
 
         this.updateCropperFrameSize(newCropHeight, newWidth);

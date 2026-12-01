@@ -45,6 +45,52 @@ describe('Core-only entry', () => {
         expect(root.classList.contains('mosaico-cropper--view-mode')).toBe(true);
         expect(root.querySelector('button, input')).toBeNull();
     });
+    it('starts editing after preload and pans with the loaded model', () => {
+        cropper.updateOptions({ editable: false });
+        cropper.startEdit();
+        expect(container.querySelector('.clip-handle')).toBeNull();
+        load();
+        const root = container.querySelector('.mo-cropper');
+        expect(root.classList.contains('mosaico-cropper--view-mode')).toBe(false);
+        expect(root.querySelectorAll('.clip-handle')).toHaveLength(1);
+        cropper.scale(1);
+        const surface = root.querySelector('.outer-image-container');
+        const left = parseFloat(surface.style.left);
+        surface.dispatchEvent(new MouseEvent('mousedown', { clientX: 10 }));
+        document.dispatchEvent(new MouseEvent('mousemove', { clientX: 35 }));
+        document.dispatchEvent(new MouseEvent('mouseup'));
+        expect(parseFloat(surface.style.left)).toBe(left + 25);
+    });
+
+    it('can cancel a pending edit before preload completes', () => {
+        cropper.updateOptions({ editable: false });
+        cropper.startEdit().finishEdit();
+        load();
+        expect(container.querySelector('.mosaico-cropper--view-mode')).toBeTruthy();
+        expect(container.querySelector('.clip-handle')).toBeNull();
+    });
+
+    it('keeps scale, position and zoom limits consistent for small originals', () => {
+        cropper.updateOptions({ maxScale: 2, shiftWheel: true });
+        const [url, success] = ImagePreloader.preload.mock.lastCall;
+        success({ naturalWidth: 100, naturalHeight: 75 }, url);
+        expect(cropper.getZoomState()).toEqual({ scale: 4, minScale: 4, maxScale: 4 });
+        cropper.scale(cropper.scale());
+        const surface = container.querySelector('.outer-image-container');
+        expect([cropper.scale(), surface.style.left, surface.style.top]).toEqual([4, '0px', '0px']);
+    });
+
+    it('leaves no registration or markup after a synchronous setup failure', () => {
+        cropper.destroy();
+        expect(() => createMosaicoCropper(image, { urlAdapter: 'cloudimage', imgLoadingClass: 'loading' })).toThrow();
+        expect(getMosaicoCropper(image)).toBeNull();
+        expect(container.querySelector('.mo-cropper')).toBeNull();
+        expect(image.classList.contains('loading')).toBe(false);
+        cropper = createMosaicoCropper(image);
+        load();
+        expect(getMosaicoCropper(image)).toBe(cropper);
+    });
+
     it('isolates snapshots and clears subscriptions on destroy and reinitialize', async () => {
         cropper.onZoomChange(state => { state.scale = 99; });
         const listener = vi.fn(); cropper.onZoomChange(listener);

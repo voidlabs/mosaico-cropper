@@ -34,14 +34,12 @@ export class MosaicoCropperPlugin {
             toolbar: false,
             shiftWheel: false
         }, options);
-        
-        // Store reference on element for later retrieval
-        elementDataStore.set(this.element, 'mosaicoCropperPlugin', this);
-        
+
         this.instance = null;
         this.isInitialized = false;
         
         this._init();
+        elementDataStore.set(this.element, 'mosaicoCropperPlugin', this);
     }
     
     /**
@@ -140,7 +138,12 @@ export class MosaicoCropperPlugin {
         
         if (hasChanged) {
             Object.assign(this.options!, newOptions);
-            this._init(); // Reinitialize with new options
+            try {
+                this._init();
+            } catch (error) {
+                this.destroy();
+                throw error;
+            }
         }
         
         return this;

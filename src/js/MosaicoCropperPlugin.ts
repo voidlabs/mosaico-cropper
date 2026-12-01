@@ -14,6 +14,8 @@ export function createMosaicoCropper(element: HTMLImageElement | string, options
     return new MosaicoCropperPlugin(element, options);
 }
 
+const registeredPrototypes = new WeakSet<JQueryLike['fn']>();
+
 /**
  * jQuery Integration Function
  * Registers the plugin with jQuery if available
@@ -27,6 +29,8 @@ export function registerJQueryPlugin(jQueryInstance: JQueryLike) {
         return;
     }
     
+    if (registeredPrototypes.has(jQueryInstance.fn)) return;
+
     jQueryInstance.fn.mosaicoCropper = function(options, ...args: unknown[]) {
         let result: unknown = this;
         
@@ -70,14 +74,15 @@ export function registerJQueryPlugin(jQueryInstance: JQueryLike) {
     
     // Add data method for retrieving instances (jQuery UI pattern)
     const originalData = jQueryInstance.fn.data;
-    jQueryInstance.fn.data = function(this: JQueryCollectionLike, key: unknown, value?: unknown) {
-        if (key === 'mosaicoCropper' && value === undefined) {
+    jQueryInstance.fn.data = function(this: JQueryCollectionLike, ...args: unknown[]) {
+        if (args.length === 1 && args[0] === 'mosaicoCropper') {
             // Get mosaicoCropper instance
             return getMosaicoCropper(this[0]);
         }
         // Call original data method
-        return originalData.call(this, key, value);
+        return originalData.apply(this, args);
     };
+    registeredPrototypes.add(jQueryInstance.fn);
 }
 
 /**

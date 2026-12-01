@@ -24,15 +24,13 @@ Mosaico Cropper now supports both **modern JavaScript** (no jQuery required) and
     // Create cropper instance
     const cropper = createMosaicoCropper('#my-image', {
       width: 400,
-      height: 300,
-      urlAdapter: 'cloudimage'
+      height: 300
     });
 
     // Or using vanilla JavaScript (UMD)
     const cropper = MosaicoCropper.createMosaicoCropper('#my-image', {
       width: 400,
-      height: 300,
-      urlAdapter: 'cloudimage'
+      height: 300
     });
     ```
 
@@ -52,7 +50,7 @@ Mosaico Cropper now supports both **modern JavaScript** (no jQuery required) and
     const existingCropper = getMosaicoCropper(document.getElementById('my-image'));
 
     // Event handling
-    document.getElementById('my-image').addEventListener('mosaicocropperready', (e) => {
+    document.getElementById('my-image').addEventListener('mosaicocroppercropperready', (e) => {
       console.log('Cropper is ready!');
     });
 
@@ -81,8 +79,7 @@ If you prefer to use jQuery, the plugin automatically registers itself when jQue
     $(function() {
       $('#my-image').mosaicoCropper({
         width: 400,
-        height: 300,
-        urlAdapter: 'cloudimage'
+        height: 300
       });
 
       // Method calls
@@ -129,7 +126,7 @@ For development, run `npm run typecheck`, `npm test -- --run`, and `npm run buil
 - **`autoClose`** (boolean, default: `true`): Whether the cropper should automatically close when losing focus
 - **`shiftWheel`** (boolean, default: `false`): When true, wheel zoom only works when Shift key is pressed
 - **`autoZoom`** (boolean, default: `undefined`): Controls automatic zooming behavior during resize operations
-- **`maxScale`** (number, default: `2`): Maximum scale factor for zooming
+- **`maxScale`** (number, default: `2`): Maximum scale factor for zooming. If the original is too small to cover the crop at this scale, the effective maximum equals the minimum scale needed for coverage.
 
 ### Cropping and Sizing Options
 
@@ -149,18 +146,7 @@ For development, run `npm run typecheck`, `npm test -- --run`, and `npm run buil
 
 ### URL Adapter Options
 
-- **`urlAdapter`** (string or object): Specifies which image service adapter to use. Built-in adapters include:
-  - `'cloudinary'` - Cloudinary image service
-  - `'cloudimage'` - Cloudimage service
-  - `'imagekit'` - ImageKit service
-  - `'sirv'` - Sirv service
-  - `'gumlet'` - Gumlet service
-  - `'uploadcare'` - Uploadcare service
-  - `'thumbor'` - Thumbor service
-  - `'filestack'` - Filestack service
-  - `'mosaico'` - Default Mosaico adapter
-  - Custom object with `fromSrc`, `toSrc`, and optional `defaultPrefix` properties
-
+- **`urlAdapter`** (object): Defaults to the Mosaico-compatible `/img` endpoint. Supply an adapter with `fromSrc`, `toSrc`, and optionally `defaultPrefix` for another image service. The demos load `urladapters.js` and pass objects such as `urlAdapters.cloudimage`.
 - **`urlPrefix`** (string): URL prefix for image transformations
 - **`urlPostfix`** (string): URL postfix/suffix for image transformations
 - **`urlOriginal`** (string): Original image URL before transformations
@@ -195,8 +181,7 @@ $('#my-image').mosaicoCropper({
 ```javascript
 $('#image').mosaicoCropper({
   width: 400,
-  height: 300,
-  urlAdapter: 'cloudimage'
+  height: 300
 });
 ```
 
@@ -226,8 +211,7 @@ $('#image').mosaicoCropper({
   cropX: 100,
   cropY: 50,
   cropWidth: 200,
-  cropHeight: 150,
-  urlAdapter: 'cloudinary'
+  cropHeight: 150
 });
 ```
 
@@ -257,7 +241,7 @@ $('#image').mosaicoCropper('destroy');
 The cropper triggers custom events during operation:
 
 ```javascript
-$('#image').on('mosaicocropperready', function(event) {
+$('#image').on('mosaicocroppercropperready', function(event) {
   console.log('Cropper is ready');
 });
 
@@ -266,7 +250,7 @@ $('#image').on('mosaicocroppercrop', function(event) {
   console.log('Generated crop URL:', url, crop);
 });
 
-$('#image').on('mosaicocropperheight', function(event) {
+$('#image').on('mosaicocroppercropheight', function(event) {
   console.log('Crop height changed:', event.detail.data.value);
 });
 ```
@@ -296,6 +280,7 @@ The core retains image rendering, crop geometry, pan, wheel and the resize handl
 It contains no toolbar, zoom slider, edit button, or jQuery registration, even if
 `toolbar: true` is supplied. `core.css` includes only the crop surface, gesture and
 view-mode styles. Use `startEdit()` with your own edit button (or `editTrigger: 'click'`).
+Calling `startEdit()` during image loading opens the editor when ready. Calling `finishEdit()` before then cancels the pending edit.
 `finishEdit()` returns an `editable: false` cropper to view mode without finalizing;
 it is a no-op in the default editable mode. `finalizeCrop()` still saves and disposes.
 

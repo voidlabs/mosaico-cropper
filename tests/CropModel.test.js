@@ -15,6 +15,18 @@ describe('CropModel', () => {
         cropModel = new CropModel(mockOptions, mockOriginalImageSize);
     });
 
+    it('defaults the crop origin before deriving its dimensions from the end coordinates', () => {
+        const model = new CropModel({ width: 100, cropX2: 200, cropY2: 120 }, { width: 800, height: 600 });
+        model.initializeSizes();
+        expect(model.getCurrentComputedSizes()).toMatchObject({
+            cropX: 0, cropY: 0, cropWidth: 200, cropHeight: 120, width: 100, height: 60, _scale: 0.5
+        });
+    });
+
+    it('rejects missing dimensions', () => {
+        expect(() => new CropModel({}, mockOriginalImageSize).initializeSizes()).toThrow('target width');
+    });
+
     describe('Constructor', () => {
         it('should throw error when originalImageSize is not provided', () => {
             expect(() => {

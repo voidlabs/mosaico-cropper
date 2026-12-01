@@ -10,8 +10,6 @@ import { MovingClassManager } from '../utils/MovingClassManager.js';
 // Importa i componenti consolidati per il cropper
 import { CropperDraggable } from '../components/CropperDraggable.js';
 import { CropperResizer } from '../components/CropperResizer.js';
-// Importa utilities DOM ottimizzate
-import { elementDataStore } from '../utils/MinimalDomUtils.js';
 // Importa template e helper ottimizzati
 import { CROPPER_TEMPLATE, createElementFromTemplate } from '../templates/CropperTemplate.js';
 
@@ -115,31 +113,28 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
 
     /** INITIALIZATION METHODS */
 
-    let componentsInitialized = false;
+    let resizer: CropperResizer | undefined;
+    let draggable: CropperDraggable | undefined;
+    let editRequested = false;
 
     function initializeEditingComponents() {
-        if (componentsInitialized) return;
-
-        const cropperResizer = new CropperResizer(cropperFrameEl);
-        cropperResizer.initialize(cropModel, rootEl, movingClassManager, changed, widget);
-        elementDataStore.set(cropperFrameEl, 'cropperResizer', cropperResizer);
-
-        const cropperDraggable = new CropperDraggable(imageCropContainerEl, { shiftWheel: options.shiftWheel });
-        cropperDraggable.initialize(cropModel, rootEl, movingClassManager, changed);
-        elementDataStore.set(imageCropContainerEl, 'cropperDraggable', cropperDraggable);
-
-        
-        componentsInitialized = true;
+        if (draggable) return;
+        resizer = new CropperResizer(cropperFrameEl);
+        resizer.initialize(cropModel, rootEl, movingClassManager, widget);
+        draggable = new CropperDraggable(imageCropContainerEl, { shiftWheel: options.shiftWheel });
+        draggable.initialize(cropModel, rootEl, movingClassManager);
     }
 
     function enableEditing() {
-        // Initialize components if they haven't been already
+        editRequested = true;
+        if (!cropModel) return;
         initializeEditingComponents();
         // Show the editing UI
         rootEl.classList.remove('mosaico-cropper--view-mode');
     }
 
     function disableEditing() {
+        editRequested = false;
         // Hide the editing UI
         rootEl.classList.add('mosaico-cropper--view-mode');
     }
@@ -174,7 +169,8 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
         if (options.editable) {
             initializeEditingComponents();
         } else {
-            disableEditing(); // Adds the main view-mode class
+            if (editRequested) enableEditing();
+            else disableEditing();
 
             switch (options.editTrigger) {
                 case 'none':
@@ -293,34 +289,17 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
         else disposing = true;
         ui?.destroy();
         zoomListeners.clear();
+        resizer?.destroy();
+        draggable?.destroy();
         movingClassManager.destroy();
-
-        // Use native classList instead of jQuery removeClass
         if (containerEl) containerEl.classList.remove("cropper-cropping");
-
-        try {
-            // CropperResizer cleanup - use native data storage
-            const cropperResizer = elementDataStore.get<CropperResizer>(cropperFrameEl, 'cropperResizer');
-            if (cropperResizer) {
-                cropperResizer.destroy();
-                elementDataStore.remove(cropperFrameEl, 'cropperResizer');
-            }
-            // CropperDraggable cleanup - use native data storage
-            const cropperDraggable = elementDataStore.get<CropperDraggable>(imageCropContainerEl, 'cropperDraggable');
-            if (cropperDraggable) {
-                cropperDraggable.destroy();
-                elementDataStore.remove(imageCropContainerEl, 'cropperDraggable');
-            }
-        } catch (error) {
-            
-        }
 
         // Use native remove instead of jQuery
         if (rootEl.parentNode) {
             rootEl.parentNode.removeChild(rootEl);
         }
 
-        if (options.imgLoadingClass) {
+        if (loadingClassAdded && options.imgLoadingClass) {
             imgEl.classList.remove(options.imgLoadingClass);
         }
 
@@ -341,12 +320,6 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
     
     // Inizializza il MovingClassManager
     const movingClassManager = new MovingClassManager(rootEl);
-
-    // Insert cropper before image element using native DOM
-    imgEl.parentNode!.insertBefore(rootEl, imgEl);
-    if (options.imgLoadingClass) {
-        imgEl.classList.add(options.imgLoadingClass);
-    }
 
     const urlData = urlAdapterFromSrc(options.urlAdapter!, options, imgEl.src);
 
@@ -386,6 +359,7 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
     
     let disposing = false;
     let closing = false;
+    let loadingClassAdded = false;
     
     let originalImageSize: Size;
 
@@ -434,7 +408,7 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
         },
     };
 
-    ImagePreloader.preload(fullOriginalImgUrl, function(img, src) {
+    function originalLoaded(img: HTMLImageElement, src: string) {
         if (disposing) return;
         // Use native querySelectorAll and forEach instead of jQuery find and attr
         const originalSrcElements = rootEl.querySelectorAll('.original-src');
@@ -494,11 +468,21 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
         
         // initialize.call(thisVar);
         initialize();
-    }, function(src) {
-        if (disposing) return;
-        // TODO handle initialization error
-        setTimeout(dispose);
-    });
+    }
+
+    try {
+        imgEl.parentNode!.insertBefore(rootEl, imgEl);
+        if (options.imgLoadingClass) {
+            imgEl.classList.add(options.imgLoadingClass);
+            loadingClassAdded = true;
+        }
+        ImagePreloader.preload(fullOriginalImgUrl, originalLoaded, () => {
+            if (!disposing) setTimeout(dispose);
+        });
+    } catch (error) {
+        dispose(true);
+        throw error;
+    }
 
     return api;
 

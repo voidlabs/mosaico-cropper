@@ -7,10 +7,8 @@ import { CropperComponent } from './CropperComponent.js';
  * Refactored per utilizzare JavaScript nativo invece di jQuery
  */
 export declare class CropperResizer extends CropperComponent {
-    cropperFrameEl: HTMLElement;
-    rootEl: HTMLElement | null;
-    widget: CropperWidget | null;
-    constructor(cropperFrameEl: HTMLElement);
-    initialize(cropModel: CropModel, rootEl: HTMLElement, movingClassManager: MovingClassManager, onChanged: (reason?: string) => void, widget?: CropperWidget | null): void;
+    handleElement: HTMLElement | null;
+    constructor(frame: HTMLElement);
+    initialize(cropModel: CropModel, rootEl: HTMLElement, movingClassManager: MovingClassManager, widget?: CropperWidget | null): void;
     destroy(): void;
 }

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { CropperComponent } from '../src/js/components/CropperComponent.ts';
 import { CropperDraggable } from '../src/js/components/CropperDraggable.ts';
 import { CropperResizer } from '../src/js/components/CropperResizer.ts';
 import { 
@@ -8,18 +9,7 @@ import {
     createMockElement 
 } from './utils/testHelpers.js';
 
-// EventCoords functionality moved to CropperComponent base class
-// Local copy for testing
-function getEventCoords(event) {
-    if (event.type?.indexOf('touch') === 0) {
-        const touch = event.originalEvent?.touches?.[0] || event.touches?.[0];
-        return touch ? { x: touch.clientX, y: touch.clientY } : { x: 0, y: 0 };
-    }
-    return { 
-        x: event.clientX || event.originalEvent?.clientX || 0,
-        y: event.clientY || event.originalEvent?.clientY || 0
-    };
-}
+const getEventCoords = event => new CropperComponent(document.createElement('div'), 'test').getEventCoords(event);
 
 describe('CropperComponents', () => {
     let mockCropModel, mockRootEl, mockMovingClassManager, mockWidget;
@@ -33,6 +23,27 @@ describe('CropperComponents', () => {
         vi.clearAllMocks();
     });
     
+    it.each([
+        [CropperDraggable, 'updateCropContainerPanZoom'],
+        [CropperResizer, 'updateCropHeightInternal']
+    ])('ends touch gestures on cancellation and destruction', (Component, update) => {
+        const frame = document.createElement('div');
+        const component = new Component(frame);
+        component.initialize(mockCropModel, mockRootEl, mockMovingClassManager, mockWidget);
+        const target = component.handleElement ?? frame;
+        target.dispatchEvent(new Event('touchstart'));
+        document.dispatchEvent(new Event('touchmove'));
+        document.dispatchEvent(new Event('touchcancel'));
+        document.dispatchEvent(new Event('touchmove'));
+        expect(mockCropModel[update]).toHaveBeenCalledTimes(1);
+        expect(mockMovingClassManager.removeMovingClass).toHaveBeenCalledTimes(1);
+        target.dispatchEvent(new Event('touchstart'));
+        component.destroy();
+        document.dispatchEvent(new Event('touchmove'));
+        expect(mockCropModel[update]).toHaveBeenCalledTimes(1);
+        expect(mockMovingClassManager.removeMovingClass).toHaveBeenCalledTimes(2);
+    });
+
     describe('CropperDraggable', () => {
         let draggable, mockElement;
         
@@ -52,14 +63,9 @@ describe('CropperComponents', () => {
         });
         
         it('should initialize correctly', () => {
-            const onChanged = vi.fn();
-            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager, onChanged);
+            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager);
             
-            // Check if component initialized properly
-            expect(draggable.cropModel).toBe(mockCropModel);
-            expect(draggable.rootEl).toBe(mockRootEl);
-            expect(draggable.movingClassManager).toBe(mockMovingClassManager);
-            expect(draggable.onChanged).toBe(onChanged);
+            expect(draggable.hasDragged).toBe(false);
         });
         
         it('should handle options correctly', () => {
@@ -67,19 +73,16 @@ describe('CropperComponents', () => {
         });
         
         it('should cleanup on destroy', () => {
-            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager, vi.fn());
+            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager);
             draggable.destroy();
             
             expect(draggable.hasDragged).toBe(false);
-            expect(draggable.cropModel).toBeNull();
-            expect(draggable.rootEl).toBeNull();
         });
 
         it('should handle mouse drag sequence and track drag state', () => {
             vi.useFakeTimers();
             
-            const onChanged = vi.fn();
-            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager, onChanged);
+            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager);
             
             // Initially hasDragged should be false
             expect(draggable.hasDragged).toBe(false);
@@ -98,7 +101,6 @@ describe('CropperComponents', () => {
             document.dispatchEvent(mousemoveEvent);
             
             expect(mockCropModel.updateCropContainerPanZoom).toHaveBeenCalled();
-            expect(onChanged).toHaveBeenCalledWith('dragging');
             // After significant movement, hasDragged should be true
             expect(draggable.hasDragged).toBe(true);
             
@@ -106,7 +108,6 @@ describe('CropperComponents', () => {
             const mouseupEvent = new MouseEvent('mouseup', { clientX: 150, clientY: 80 });
             document.dispatchEvent(mouseupEvent);
             
-            expect(onChanged).toHaveBeenCalledWith('dragged');
             expect(mockMovingClassManager.removeMovingClass).toHaveBeenCalled();
             
             // Advance timers to trigger the setTimeout that resets hasDragged
@@ -117,7 +118,6 @@ describe('CropperComponents', () => {
         });
 
         it('should handle wheel zoom event', () => {
-            const onChanged = vi.fn();
             
             // Create draggable WITHOUT shiftWheel requirement
             draggable.destroy();
@@ -127,7 +127,7 @@ describe('CropperComponents', () => {
             mockElement = document.createElement('div');
             document.body.appendChild(mockElement);
             draggable = new CropperDraggable(mockElement, { shiftWheel: false });
-            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager, onChanged);
+            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager);
             
             // Test wheel zoom in
             const wheelEvent = new WheelEvent('wheel', { 
@@ -142,12 +142,10 @@ describe('CropperComponents', () => {
             expect(mockMovingClassManager.setAutoRemoveTimeout).toHaveBeenCalledWith(500);
             expect(mockCropModel.getScaledImageSize).toHaveBeenCalled();
             expect(mockCropModel.updateScale).toHaveBeenCalled();
-            expect(onChanged).toHaveBeenCalledWith('wheel');
         });
 
         it('should respect shiftWheel option', () => {
-            const onChanged = vi.fn();
-            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager, onChanged);
+            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager);
             
             // Test wheel without shift key when shiftWheel is true
             const wheelEventNoShift = new WheelEvent('wheel', { 
@@ -163,8 +161,7 @@ describe('CropperComponents', () => {
         });
 
         it('should handle dblclick for smart auto-resize', () => {
-            const onChanged = vi.fn();
-            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager, onChanged);
+            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager);
             
             const dblClickEvent = new MouseEvent('dblclick');
             mockElement.dispatchEvent(dblClickEvent);
@@ -173,8 +170,7 @@ describe('CropperComponents', () => {
         });
 
         it('should handle click without drag', () => {
-            const onChanged = vi.fn();
-            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager, onChanged);
+            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager);
             
             // Click without drag (hasDragged should be false)
             draggable.hasDragged = false;
@@ -186,8 +182,7 @@ describe('CropperComponents', () => {
         });
 
         it('should ignore click after drag', () => {
-            const onChanged = vi.fn();
-            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager, onChanged);
+            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager);
             
             // Click after drag (hasDragged should be true)
             draggable.hasDragged = true;
@@ -198,8 +193,7 @@ describe('CropperComponents', () => {
         });
 
         it('should handle wheel zoom with shift key when shiftWheel is enabled', () => {
-            const onChanged = vi.fn();
-            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager, onChanged);
+            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager);
             
             // Test wheel WITH shift key when shiftWheel is true
             const wheelEventWithShift = new WheelEvent('wheel', { 
@@ -214,7 +208,6 @@ describe('CropperComponents', () => {
         });
 
         it('should handle wheel zoom out', () => {
-            const onChanged = vi.fn();
             
             // Create draggable WITHOUT shiftWheel requirement
             draggable.destroy();
@@ -224,7 +217,7 @@ describe('CropperComponents', () => {
             mockElement = document.createElement('div');
             document.body.appendChild(mockElement);
             draggable = new CropperDraggable(mockElement, { shiftWheel: false });
-            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager, onChanged);
+            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager);
             
             // Test wheel zoom out (positive delta)
             const wheelEvent = new WheelEvent('wheel', { 
@@ -238,7 +231,6 @@ describe('CropperComponents', () => {
         });
 
         it('should handle wheel event with zero delta', () => {
-            const onChanged = vi.fn();
             
             draggable.destroy();
             if (mockElement.parentNode) {
@@ -247,7 +239,7 @@ describe('CropperComponents', () => {
             mockElement = document.createElement('div');
             document.body.appendChild(mockElement);
             draggable = new CropperDraggable(mockElement, { shiftWheel: false });
-            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager, onChanged);
+            draggable.initialize(mockCropModel, mockRootEl, mockMovingClassManager);
             
             // Test wheel with zero delta
             const wheelEvent = new WheelEvent('wheel', { 
@@ -286,8 +278,7 @@ describe('CropperComponents', () => {
         });
         
         it('should initialize correctly', () => {
-            const onChanged = vi.fn();
-            resizer.initialize(mockCropModel, mockRootEl, mockMovingClassManager, onChanged, mockWidget);
+            resizer.initialize(mockCropModel, mockRootEl, mockMovingClassManager, mockWidget);
             
             expect(resizer.handleElement).toBeTruthy();
             expect(resizer.handleElement.className).toContain('clip-handle');
@@ -295,17 +286,14 @@ describe('CropperComponents', () => {
         });
         
         it('should cleanup on destroy', () => {
-            resizer.initialize(mockCropModel, mockRootEl, mockMovingClassManager, vi.fn());
+            resizer.initialize(mockCropModel, mockRootEl, mockMovingClassManager);
             resizer.destroy();
             
             expect(resizer.handleElement).toBe(null);
-            expect(resizer.cropModel).toBe(null);
-            expect(resizer.rootEl).toBe(null);
         });
 
         it('should handle basic resize initialization', () => {
-            const onChanged = vi.fn();
-            resizer.initialize(mockCropModel, mockRootEl, mockMovingClassManager, onChanged, mockWidget);
+            resizer.initialize(mockCropModel, mockRootEl, mockMovingClassManager, mockWidget);
             
             // Simulate mousedown on handle
             const mousedownEvent = new MouseEvent('mousedown', { clientX: 100, clientY: 200 });
@@ -319,14 +307,12 @@ describe('CropperComponents', () => {
         });
 
         it('should handle dblclick for auto-resize', () => {
-            const onChanged = vi.fn();
-            resizer.initialize(mockCropModel, mockRootEl, mockMovingClassManager, onChanged);
+            resizer.initialize(mockCropModel, mockRootEl, mockMovingClassManager);
             
             const dblclickEvent = new MouseEvent('dblclick');
             resizer.handleElement.dispatchEvent(dblclickEvent);
             
             expect(mockCropModel.updateCropHeight).toHaveBeenCalledWith(mockCropModel.getScaledImageSize().height);
-            expect(onChanged).toHaveBeenCalledWith('resized');
         });
 
 

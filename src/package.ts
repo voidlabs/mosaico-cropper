@@ -9,11 +9,6 @@ import {
     autoRegisterJQuery
 } from './js/MosaicoCropperPlugin.js';
 
-// Auto-register with jQuery if available (backward compatibility)
-if (typeof window !== 'undefined' && window.jQuery) {
-    registerJQueryPlugin(window.jQuery);
-}
-
 export {
     mosaicoCropper,
     MosaicoCropperPlugin,

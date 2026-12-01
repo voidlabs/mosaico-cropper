@@ -56,7 +56,10 @@ export declare class CropModel {
     /** UTILITIES **/
     checkRange(value: number, min: number, max: number): number;
     /** PURE CALCULATIONS **/
-    getCurrentComputedMethod(): CropMethod;
+    getCurrentComputedMethod({ width, height }?: {
+        width: number;
+        height: number;
+    }): CropMethod;
     getCurrentComputedSizes(): CropResult;
     /** MODEL UPDATE METHODS **/
     updateScale(newScale: number, xp?: number, yp?: number): boolean;

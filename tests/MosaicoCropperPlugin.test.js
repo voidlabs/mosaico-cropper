@@ -3,6 +3,7 @@
  * Tests the MosaicoCropper without jQuery dependency
  */
 
+import $ from 'jquery';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mosaicoCropper } from '../src/js/MosaicoCropper.ts';
 import { 
@@ -259,6 +260,25 @@ describe('Refactored MosaicoCropper Core', () => {
                 fn: mockJQueryFn,
                 error: vi.fn()
             };
+        });
+
+        it('registers once and preserves jQuery data overloads and chaining', () => {
+            registerJQueryPlugin($);
+            const { data, mosaicoCropper } = $.fn;
+            registerJQueryPlugin($);
+            expect($.fn.data).toBe(data);
+            expect($.fn.mosaicoCropper).toBe(mosaicoCropper);
+
+            const image = $(testImage);
+            expect(image.data('counter', 2)).toBe(image);
+            expect(image.data('counter')).toBe(2);
+            expect(image.data({ label: 'test' })).toBe(image);
+            expect(image.data()).toMatchObject({ counter: 2, label: 'test' });
+            expect(image.data('counter', undefined)).toBe(image);
+            image.mosaicoCropper(createTestOptions());
+            expect(image.data('mosaicoCropper')).toBe(getMosaicoCropper(testImage));
+            image.mosaicoCropper('destroy');
+            expect(image.data('mosaicoCropper')).toBeNull();
         });
 
         it('should register jQuery plugin', () => {
