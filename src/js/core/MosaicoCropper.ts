@@ -302,22 +302,6 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
 
     // Use modern Object.assign instead of DomUtils.extend
     Object.assign(options, urlData);
-    if (!options.width) {
-        // TODO maybe I have to use the original size instead of the options
-        options.width = imgEl.width;
-        options.height = imgEl.height;
-    }
-
-    // TODO we only support 1:1 aspect ratios.
-    const wr = options.width! / imgEl.width;
-    const hr = options.height ? options.height / imgEl.height : wr;
-    if (Math.abs(wr / hr - 1) > 0.01) {
-        console.error("Unexpected aspect ratio: ", options.width, options.height, imgEl.width, imgEl.height, wr, hr);
-    }
-    // image pixels per image "html" size (so to support 2x 3x retina crops)
-    options.ppp = wr;
-
-
     const
         // Use native querySelector instead of jQuery find
         clippedEl = rootEl.querySelector<HTMLElement>(".clipped")!,
@@ -396,6 +380,24 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
             height: img.naturalHeight
         };
         
+        if (!(img.naturalWidth > 0 && img.naturalHeight > 0)) {
+            setTimeout(dispose);
+            return;
+        }
+
+        const aspect = img.naturalWidth / img.naturalHeight;
+        const width = imgEl.width || (imgEl.height ? imgEl.height * aspect : Number(options.width) || img.naturalWidth);
+        const height = imgEl.height || width / aspect;
+        if (!options.width) {
+            options.width = width;
+            options.height ??= height;
+        }
+        options.ppp = options.width / width;
+        const heightRatio = options.height ? options.height / height : options.ppp;
+        if (Math.abs(options.ppp / heightRatio - 1) > 0.01) {
+            console.error('Unexpected aspect ratio: ', options.width, options.height, width, height, options.ppp, heightRatio);
+        }
+
         // Initialize the CropModel with complete data
         cropModel = new CropModel(options, originalImageSize);
 

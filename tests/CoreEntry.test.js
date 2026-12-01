@@ -91,6 +91,19 @@ describe('Core-only entry', () => {
         expect(image.style.getPropertyPriority('display')).toBe('important');
     });
 
+    it.each([[0, 800, 600], [400, 400, 300]])('measures the image after preload (rendered width %i)', (width, expectedWidth, expectedHeight) => {
+        cropper.destroy();
+        image.removeAttribute('width');
+        image.removeAttribute('height');
+        const onCrop = vi.fn();
+        cropper = createMosaicoCropper(image, { autoClose: false, onCrop });
+        if (width) image.width = width;
+        load();
+        expect(cropper.scale()).toBe(expectedWidth / 800);
+        cropper.finalizeCrop();
+        expect(onCrop.mock.lastCall[1].crop).toMatchObject({ width: expectedWidth, height: expectedHeight });
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);
