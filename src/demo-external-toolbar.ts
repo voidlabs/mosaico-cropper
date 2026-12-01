@@ -70,6 +70,11 @@ start.addEventListener('click', () => {
             status.textContent = `Applied ${data.crop.width} × ${data.crop.height} crop.`;
             photo.addEventListener('load', applied, { once: true });
         },
+        onLoaderror() {
+            controls.disabled = true;
+            start.disabled = false;
+            status.textContent = 'Could not load the original image. Try again.';
+        },
         onCroperror() {
             photo.removeEventListener('load', applied);
             controls.disabled = false;

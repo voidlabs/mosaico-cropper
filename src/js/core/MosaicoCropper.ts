@@ -413,6 +413,18 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
         },
     };
 
+    function originalLoadFailed(url: string, error: unknown) {
+        // Even a synchronous loader must let the factory finish registering the widget first.
+        setTimeout(() => {
+            if (disposing) return;
+            try {
+                widget?._trigger('loaderror', null, { url, error });
+            } finally {
+                dispose();
+            }
+        });
+    }
+
     function originalLoaded(img: HTMLImageElement, src: string) {
         if (disposing) return;
         // Use native querySelectorAll and forEach instead of jQuery find and attr
@@ -426,7 +438,7 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
         };
         
         if (!(img.naturalWidth > 0 && img.naturalHeight > 0)) {
-            setTimeout(dispose);
+            originalLoadFailed(src, new Error('Original image has no intrinsic dimensions'));
             return;
         }
 
@@ -505,13 +517,11 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
                 imgEl.classList.add(options.imgLoadingClass);
                 loadingClassAdded = true;
             }
-            const preload = (url: string) => ImagePreloader.preload(url, originalLoaded, () => {
-                if (!disposing) setTimeout(dispose);
-            }, ownerDocument);
+            const preload = (url: string) => ImagePreloader.preload(url, originalLoaded, (_src, error) => originalLoadFailed(url, error), ownerDocument);
             if (fullOriginalImgUrl === null) {
                 imgEl.decode().then(() => {
                     if (!disposing) preload(resolveOriginal(imgEl.currentSrc || imgEl.src));
-                }).catch(() => { if (!disposing) dispose(); });
+                }).catch(error => originalLoadFailed(imgEl.currentSrc || imgEl.src, error));
             } else {
                 preload(fullOriginalImgUrl);
             }

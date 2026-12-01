@@ -254,6 +254,8 @@ $('#image').on('mosaicocroppercropheight', function(event) {
 });
 ```
 
+If the original image fails to load, `mosaicocropperloaderror` and `onLoaderror(event, { url, error })` report the failed URL and the underlying error before the widget closes. Use this notification to end your loading state and enable a fresh attempt. A failed apply uses `onCroperror` and leaves the editor open.
+
 The `mosaicocroppercrop` event fires after the final URL has been generated and before it is preloaded and applied to the original image. It is also available as an `onCrop(event, data)` option callback. If URL generation or final preload fails, `onCroperror(event, { error })` and the `mosaicocroppercroperror` event report the failure. The editor retains the crop so the user can retry. Editing the geometry during preload cancels that apply attempt and reports an `AbortError` through the same callback and event.
 
 ## Accessibility

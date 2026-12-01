@@ -356,6 +356,35 @@ describe('Core-only entry', () => {
         });
     });
 
+    it('reports the original load failure exactly once and disposes the failed widget', async () => {
+        cropper.destroy();
+        const onLoaderror = vi.fn(), onCropperready = vi.fn(), onCroperror = vi.fn();
+        const listener = vi.fn();
+        image.addEventListener('mosaicocropperloaderror', listener);
+        cropper = createMosaicoCropper(image, { urlOriginal: '/missing', onLoaderror, onCropperready, onCroperror });
+        const [url, , fail] = ImagePreloader.preload.mock.lastCall;
+        const error = new Event('error');
+        fail(url, error);
+        await vi.waitFor(() => expect(getMosaicoCropper(image)).toBeNull());
+        expect(listener).toHaveBeenCalledOnce();
+        expect(onLoaderror).toHaveBeenCalledWith(listener.mock.lastCall[0], { url: new URL('/missing', image.baseURI).href, error });
+        expect(onCropperready).not.toHaveBeenCalled();
+        expect(onCroperror).not.toHaveBeenCalled();
+        expect(container.querySelector('.mo-cropper')).toBeNull();
+    });
+
+    it('ignores a queued load failure from a replaced editor', async () => {
+        const onLoaderror = vi.fn();
+        cropper.updateOptions({ onLoaderror });
+        const [url, , fail] = ImagePreloader.preload.mock.lastCall;
+        fail(url, new Event('error'));
+        cropper.updateOptions({ urlOriginal: '/replacement' });
+        load();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(onLoaderror).not.toHaveBeenCalled();
+        expect(getMosaicoCropper(image)).toBe(cropper);
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);
