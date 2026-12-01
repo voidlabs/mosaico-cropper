@@ -14,6 +14,7 @@ interface ModelEvents {
     };
 }
 export declare class CropModel {
+    private restoredScale;
     state: {
         container: Position;
         crop: Size;

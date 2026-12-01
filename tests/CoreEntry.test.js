@@ -385,6 +385,28 @@ describe('Core-only entry', () => {
         expect(getMosaicoCropper(image)).toBe(cropper);
     });
 
+    it('keeps restored zoom available in the slider and the API until the session ends', () => {
+        cropper.destroy();
+        cropper = createFull(image, { autoClose: false, maxScale: 4 });
+        load();
+        cropper.scale(4).finalizeCrop();
+        load();
+        const saved = image.src;
+        cropper = createFull(image, { autoClose: false });
+        load();
+        expect(cropper.getZoomState()).toEqual({ scale: 4, minScale: 0.5, maxScale: 4 });
+        const slider = container.querySelector('input[type=range]');
+        expect(Math.exp(Number(slider.value))).toBeCloseTo(4);
+        expect(Math.exp(Number(slider.max))).toBeCloseTo(4);
+        cropper.scale(cropper.scale());
+        expect(cropper.scale()).toBe(4);
+        cropper.scale(2).scale(5);
+        expect(cropper.scale()).toBe(4);
+        cropper.finalizeCrop();
+        load();
+        expect(image.src).toBe(saved);
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);

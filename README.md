@@ -130,7 +130,7 @@ For an image with `srcset` or `<picture>`, editing starts from the browser-selec
 - **`autoClose`** (boolean, default: `true`): Whether the cropper should automatically close when losing focus
 - **`shiftWheel`** (boolean, default: `false`): When true, wheel zoom only works when Shift key is pressed
 - **`autoZoom`** (boolean, default: `undefined`): Controls automatic zooming behavior during resize operations
-- **`maxScale`** (number, default: `2`): Maximum scale factor for zooming. If the original is too small to cover the crop at this scale, the effective maximum equals the minimum scale needed for coverage.
+- **`maxScale`** (number, default: `2`): Maximum scale factor for zooming. If the original is too small to cover the crop at this scale, the effective maximum is raised to cover the crop. Reopening a saved crop also keeps its restored zoom available throughout that editing session.
 
 ### Cropping and Sizing Options
 

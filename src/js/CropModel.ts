@@ -11,6 +11,7 @@ function sourceInterval(offset: number, length: number, resized: number, origina
 }
 
 export class CropModel {
+    private restoredScale = 0;
     state: { container: Position; crop: Size; scale: number; minScale: number };
     originalImageSize: Size;
     options: CropperOptions;
@@ -80,7 +81,7 @@ export class CropModel {
     }
 
     getMaxScale() {
-        return Math.max(this.state.minScale, this.options.maxScale ?? 2);
+        return Math.max(this.restoredScale, this.state.minScale, this.options.maxScale ?? 2);
     }
 
     getContainerLeft() {
@@ -389,6 +390,9 @@ export class CropModel {
             throw new Error('CropModel requires a target width');
         }
 
+        if (this.processedOptions.resizeWidth !== undefined || this.processedOptions.cropWidth !== undefined) {
+            this.restoredScale = newScale;
+        }
         this.updateCropperFrameSize(newCropHeight, newWidth);
         this.updateCropContainerPanZoom(newLeft, newTop, newScale);
         // Note: updateCropperMethod() will be called by the main widget
