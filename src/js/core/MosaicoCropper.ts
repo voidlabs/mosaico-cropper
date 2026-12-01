@@ -187,10 +187,10 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
             }
         }
 
-        // initialized - use native style manipulation instead of jQuery
-        imgEl.style.display = "none";
-
-        rootEl.style.display = origDisplay == 'inline' ? 'inline-block' : origDisplay;
+        const display = window.getComputedStyle(imgEl).display;
+        originalInlineDisplay = { value: imgEl.style.display, priority: imgEl.style.getPropertyPriority('display') };
+        imgEl.style.setProperty('display', 'none', 'important');
+        rootEl.style.display = display === 'inline' ? 'inline-block' : display;
         rootEl.classList.remove("cropper-hidden");
 
         rootEl.focus();
@@ -279,8 +279,9 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
             imgEl.classList.remove(options.imgLoadingClass);
         }
 
-        // Use native style instead of jQuery css()
-        imgEl.style.display = origDisplay;
+        if (originalInlineDisplay) {
+            imgEl.style.setProperty('display', originalInlineDisplay.value, originalInlineDisplay.priority);
+        }
 
         // Trigger destroy event - backward compatibility with widget pattern
         if (!noCallback && widget && typeof widget.destroy === 'function') {
@@ -321,9 +322,8 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
         // Use native querySelector instead of jQuery find
         clippedEl = rootEl.querySelector<HTMLElement>(".clipped")!,
         cropperFrameEl = rootEl.querySelector<HTMLElement>(".cropper-frame")!,
-        imageCropContainerEl = rootEl.querySelector<HTMLElement>(".outer-image-container")!,
-        // Use native getComputedStyle directly
-        origDisplay = window.getComputedStyle(imgEl).display;
+        imageCropContainerEl = rootEl.querySelector<HTMLElement>(".outer-image-container")!;
+    let originalInlineDisplay: { value: string; priority: string } | undefined;
 
     // Add a click listener to the frame to handle the 'click' trigger mode
     cropperFrameEl.addEventListener('click', () => {

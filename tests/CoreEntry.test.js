@@ -61,6 +61,36 @@ describe('Core-only entry', () => {
         }
     });
 
+    it('returns display control to the stylesheet after editing', () => {
+        cropper.destroy();
+        const style = document.createElement('style');
+        style.textContent = '.test-photo { display: block } .test-photo.hidden { display: none }';
+        document.head.append(style);
+        try {
+            image.className = 'test-photo';
+            cropper = createMosaicoCropper(image);
+            load();
+            expect(container.querySelector('.mo-cropper').style.display).toBe('block');
+            cropper.destroy();
+            expect(image.style.display).toBe('');
+            image.classList.add('hidden');
+            expect(getComputedStyle(image).display).toBe('none');
+        } finally {
+            style.remove();
+        }
+    });
+
+    it('preserves the inline display and priority set during preload', () => {
+        cropper.destroy();
+        cropper = createMosaicoCropper(image);
+        image.style.setProperty('display', 'inline-block', 'important');
+        load();
+        cropper.finalizeCrop();
+        load();
+        expect(image.style.display).toBe('inline-block');
+        expect(image.style.getPropertyPriority('display')).toBe('important');
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);
