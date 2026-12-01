@@ -282,7 +282,10 @@ describe('Core-only entry', () => {
         load();
         cropper.scale(1.5);
         const firstRoot = document.activeElement;
-        const secondImage = image.cloneNode();
+        const secondImage = document.createElement('img');
+        secondImage.src = image.src;
+        secondImage.width = image.width;
+        secondImage.height = image.height;
         container.append(secondImage);
         const viewer = createFull(secondImage, { editable: false });
         try {
