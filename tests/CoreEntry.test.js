@@ -320,6 +320,26 @@ describe('Core-only entry', () => {
         }
     });
 
+    it.each(['/custom.v2/image', 'proxy/image', '', 'https://cdn.test/image'])('reopens and reapplies a Mosaico URL on prefix %j', prefix => {
+        cropper.destroy();
+        const original = image.src;
+        const crops = [];
+        const options = { autoClose: false, urlPrefix: prefix, onCrop: (_, data) => crops.push(data.crop) };
+        cropper = createMosaicoCropper(image, options);
+        load();
+        cropper.scale(2).finalizeCrop();
+        load();
+        const first = image.src;
+        cropper = createMosaicoCropper(image, options);
+        expect(ImagePreloader.preload.mock.lastCall[0]).toBe(original);
+        load();
+        expect(cropper.scale()).toBe(2);
+        cropper.finalizeCrop();
+        load();
+        expect(image.src).toBe(first);
+        expect(crops[1]).toMatchObject({ cropX: crops[0].cropX, cropY: crops[0].cropY, urlOriginal: original });
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);

@@ -49,10 +49,17 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
     const view = ownerDocument.defaultView ?? window;
 
     // Default mosaico URL adapter configuration
+    let prefixPattern = '(?:https?://[^/]*)?/img';
+    if (options.urlAdapter === undefined && options.urlPrefix !== undefined) {
+        // Resolve exactly as the browser does when it sets img.src, including a query-only URL.
+        const endpoint = new URL(options.urlPrefix + '?method=', imgEl.baseURI).href.split('?')[0];
+        const literal = endpoint.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        prefixPattern = '(?:' + literal + '|' + prefixPattern + ')';
+    }
     const defaultMosaicoAdapter: UrlAdapter = {
         defaultPrefix: '/img',
         fromSrc: {
-            urlPrefix: "(?:https?://[^/]*)?/img",
+            urlPrefix: prefixPattern,
         },
         toSrc: {
             resize: "{urlPrefix}?method=resize&params={width}&url={encodedUrlOriginal}",
