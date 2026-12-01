@@ -421,6 +421,36 @@ describe('Core-only entry', () => {
         expect(container.querySelector('.cropper-cropping')).toBeNull();
     });
 
+    it('keeps the identical crop URL across two saves at fractional zoom until geometry changes', () => {
+        cropper.destroy();
+        const open = () => {
+            cropper = createMosaicoCropper(image, { autoClose: false });
+            load();
+        };
+        const save = () => {
+            cropper.finalizeCrop();
+            load();
+            return image.src;
+        };
+        open();
+        cropper.scale(0.507);
+        const surface = container.querySelector('.outer-image-container');
+        surface.dispatchEvent(new MouseEvent('mousedown', { clientX: 30, clientY: 20 }));
+        document.dispatchEvent(new MouseEvent('mousemove', { clientX: 0, clientY: 0 }));
+        document.dispatchEvent(new MouseEvent('mouseup'));
+        const first = save();
+        expect(new URL(first).searchParams.get('params')).toBe('788,592,12,8,400,300');
+
+        open();
+        cropper.scale(cropper.scale()).cropHeight(cropper.cropHeight());
+        expect(save()).toBe(first);
+
+        open();
+        cropper.scale(1);
+        const edited = save();
+        expect(new URL(edited).searchParams.get('params').split(',').slice(0, 2)).toEqual(['400', '300']);
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);

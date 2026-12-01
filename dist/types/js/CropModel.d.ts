@@ -15,6 +15,7 @@ interface ModelEvents {
 }
 export declare class CropModel {
     private restoredScale;
+    private restoredCrop?;
     state: {
         container: Position;
         crop: Size;
@@ -59,6 +60,7 @@ export declare class CropModel {
         height: number;
     }): CropMethod;
     getCurrentComputedSizes(): CropResult;
+    private sourceCrop;
     /** MODEL UPDATE METHODS **/
     updateScale(newScale: number, xp?: number, yp?: number): boolean;
     updateScaledImageSize(newScale: number): boolean;

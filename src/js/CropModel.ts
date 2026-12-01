@@ -12,6 +12,7 @@ function sourceInterval(offset: number, length: number, resized: number, origina
 
 export class CropModel {
     private restoredScale = 0;
+    private restoredCrop?: Pick<CropResult, 'cropX' | 'cropY' | 'cropWidth' | 'cropHeight'>;
     state: { container: Position; crop: Size; scale: number; minScale: number };
     originalImageSize: Size;
     options: CropperOptions;
@@ -124,6 +125,7 @@ export class CropModel {
     /** PURE CALCULATIONS **/
 
     getCurrentComputedMethod({ width, height } = this.getScaledImageSize()): CropMethod {
+        if (this.restoredCrop) return 'cropresize';
         const { left, top } = this.state.container;
         const right = width - this.state.crop.width + left;
         const bottom = height - this.state.crop.height + top;
@@ -150,26 +152,28 @@ export class CropModel {
         // TODO we should support non integer ppps too.
         if (ppp * scale > 1) ppp = Math.ceil(1 / scale);
 
-        const x = sourceInterval(l, this.state.crop.width, width, this.originalImageSize.width);
-        const y = sourceInterval(t, this.state.crop.height, height, this.originalImageSize.height);
+        const crop = this.restoredCrop ?? this.sourceCrop(l, t, scaledSize);
         const res: CropResult = {
             method: this.getCurrentComputedMethod(scaledSize),
             resizeWidth: Math.round(width * ppp),
             resizeHeight: Math.round(height * ppp),
             offsetX: Math.round(Math.max(0, -this.state.container.left) * ppp),
             offsetY: Math.round(Math.max(0, -this.state.container.top) * ppp),
-            cropX: x.start,
-            cropX2: x.start + x.length,
-            cropY: y.start,
-            cropY2: y.start + y.length,
-            cropWidth: x.length,
-            cropHeight: y.length,
+            ...crop,
+            cropX2: crop.cropX + crop.cropWidth,
+            cropY2: crop.cropY + crop.cropHeight,
             width: Math.round(this.state.crop.width * ppp),
             height: Math.round(this.state.crop.height * ppp),
             _scale: scale
         };
 
         return res;
+    }
+
+    private sourceCrop(left: number, top: number, scaled: Size) {
+        const x = sourceInterval(left, this.state.crop.width, scaled.width, this.originalImageSize.width);
+        const y = sourceInterval(top, this.state.crop.height, scaled.height, this.originalImageSize.height);
+        return { cropX: x.start, cropY: y.start, cropWidth: x.length, cropHeight: y.length };
     }
 
     /** MODEL UPDATE METHODS **/
@@ -195,6 +199,7 @@ export class CropModel {
 
     updateScaledImageSize(newScale: number) {
         if (this.state.scale !== newScale) {
+            this.restoredCrop = undefined;
             this.state.scale = newScale;
             const scaledSize = this.getScaledImageSize();
             
@@ -219,6 +224,7 @@ export class CropModel {
         }
 
         if (changed) {
+            this.restoredCrop = undefined;
             // Compute new minScale
             if (this.originalImageSize && this.processedOptions.width!) {
                 const widthRatio = this.processedOptions.width! / this.originalImageSize.width,
@@ -264,6 +270,7 @@ export class CropModel {
         }
 
         if (changed) {
+            this.restoredCrop = undefined;
             this.emit('containerPositionChanged', {
                 left: this.state.container.left,
                 top: this.state.container.top
@@ -395,6 +402,14 @@ export class CropModel {
         }
         this.updateCropperFrameSize(newCropHeight, newWidth);
         this.updateCropContainerPanZoom(newLeft, newTop, newScale);
-        // Note: updateCropperMethod() will be called by the main widget
+        // Source pixels are exact; a rounded preview cannot reconstruct them on a no-op save.
+        const { resizeWidth, cropX, cropY, cropWidth, cropHeight } = this.processedOptions;
+        if (resizeWidth === undefined && cropWidth !== undefined) {
+            const x = Number(cropX), y = Number(cropY), w = Number(cropWidth), h = Number(cropHeight);
+            if ([x, y, w, h].every(Number.isInteger) && x >= 0 && y >= 0 && w > 0 && h > 0 &&
+                x + w <= this.originalImageSize.width && y + h <= this.originalImageSize.height) {
+                this.restoredCrop = { cropX: x, cropY: y, cropWidth: w, cropHeight: h };
+            }
+        }
     }
 }
