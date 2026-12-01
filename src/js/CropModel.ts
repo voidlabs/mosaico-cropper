@@ -149,31 +149,24 @@ export class CropModel {
         // TODO we should support non integer ppps too.
         if (ppp * scale > 1) ppp = Math.ceil(1 / scale);
 
+        const x = sourceInterval(l, this.state.crop.width, width, this.originalImageSize.width);
+        const y = sourceInterval(t, this.state.crop.height, height, this.originalImageSize.height);
         const res: CropResult = {
-            method: this.getCurrentComputedMethod(scaledSize), cropX2: 0, cropY2: 0,
+            method: this.getCurrentComputedMethod(scaledSize),
             resizeWidth: Math.round(width * ppp),
             resizeHeight: Math.round(height * ppp),
             offsetX: Math.round(Math.max(0, -this.state.container.left) * ppp),
             offsetY: Math.round(Math.max(0, -this.state.container.top) * ppp),
-            cropX: Math.max(0, Math.round(l / scale)),
-            cropY: Math.max(0, Math.round(t / scale)),
-            cropWidth: Math.round(this.state.crop.width / scale),
-            cropHeight: Math.round(this.state.crop.height / scale),
+            cropX: x.start,
+            cropX2: x.start + x.length,
+            cropY: y.start,
+            cropY2: y.start + y.length,
+            cropWidth: x.length,
+            cropHeight: y.length,
             width: Math.round(this.state.crop.width * ppp),
             height: Math.round(this.state.crop.height * ppp),
             _scale: scale
         };
-
-        if (res.method === 'resizecrop') {
-            const x = sourceInterval(l, this.state.crop.width, width, this.originalImageSize.width);
-            const y = sourceInterval(t, this.state.crop.height, height, this.originalImageSize.height);
-            res.cropX = x.start;
-            res.cropY = y.start;
-            res.cropWidth = x.length;
-            res.cropHeight = y.length;
-        }
-        res.cropX2 = res.cropX + res.cropWidth;
-        res.cropY2 = res.cropY + res.cropHeight;
 
         return res;
     }

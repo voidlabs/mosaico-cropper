@@ -340,6 +340,22 @@ describe('Core-only entry', () => {
         expect(crops[1]).toMatchObject({ cropX: crops[0].cropX, cropY: crops[0].cropY, urlOriginal: original });
     });
 
+    it('keeps a fractional-scale cropresize within the bottom-right source boundaries', () => {
+        cropper.destroy();
+        const onCrop = vi.fn();
+        cropper = createMosaicoCropper(image, { autoClose: false, onCrop });
+        load();
+        cropper.scale(401 / 800);
+        const surface = container.querySelector('.outer-image-container');
+        surface.dispatchEvent(new MouseEvent('mousedown', { clientX: 10, clientY: 10 }));
+        document.dispatchEvent(new MouseEvent('mousemove', { clientX: 0, clientY: 0 }));
+        document.dispatchEvent(new MouseEvent('mouseup'));
+        cropper.finalizeCrop();
+        expect(onCrop.mock.lastCall[1].crop).toMatchObject({
+            method: 'cropresize', cropX: 2, cropY: 2, cropWidth: 798, cropHeight: 598, cropX2: 800, cropY2: 600
+        });
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);
