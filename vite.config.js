@@ -12,10 +12,10 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     cssCodeSplit: false,
-    rollupOptions: {
+    rolldownOptions: {
       preserveEntrySignatures: 'strict',
       input: {
-        main: resolve(__dirname, 'src/index.ts')
+        main: resolve(import.meta.dirname, 'src/index.ts')
       },
       external: ['jquery', 'jquery-ui-package', 'jquery-ui-touch-punch'],
       output: {
@@ -60,9 +60,9 @@ export default defineConfig({
           }]
         })
       ]
-    },
-    devSourcemap: true
+    }
   },
+  dev: { sourcemap: { css: true } },
   
   server: {
     port: 9008,

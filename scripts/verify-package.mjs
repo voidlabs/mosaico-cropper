@@ -1,10 +1,40 @@
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve, join } from 'node:path';
+import { dirname, resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { runInNewContext } from 'node:vm';
 import assert from 'node:assert/strict';
+import ts from 'typescript';
+
+function verifyCoreBundle(entryFile) {
+    const pending = [entryFile];
+    const visited = new Set();
+    const sources = new Set();
+    while (pending.length) {
+        const file = pending.pop();
+        if (visited.has(file)) continue;
+        visited.add(file);
+        const code = readFileSync(file, 'utf8');
+        assert.doesNotMatch(code, /tool-zoom|vanilla-slider|registerJQueryPlugin/);
+        const imports = ts.preProcessFile(code, true, true).importedFiles;
+        for (const { fileName } of imports) {
+            assert.ok(fileName.startsWith('.'), `Unexpected core dependency: ${fileName}`);
+            pending.push(resolve(dirname(file), fileName));
+        }
+        const mapUrl = code.match(/^\/\/# sourceMappingURL=(\S+)\s*$/m)?.[1];
+        // Rolldown can emit a mapless entry that only forwards exports to mapped chunks.
+        if (!mapUrl && file === entryFile && imports.length) continue;
+        assert.ok(mapUrl, `Missing source map reference in ${file}`);
+        const map = JSON.parse(readFileSync(resolve(dirname(file), mapUrl), 'utf8'));
+        assert.ok(map.sources.length && map.mappings.length, `Empty source map for ${file}`);
+        for (const source of map.sources) {
+            assert.doesNotMatch(source, /\/ui\/|CropperSlider/);
+            sources.add(source);
+        }
+    }
+    assert.ok([...sources].some(source => source.endsWith('/CropModel.ts')), 'Core implementation missing from source maps');
+}
 
 const tarball = resolve(process.argv[2]);
 mkdirSync('build', { recursive: true });
@@ -31,10 +61,7 @@ if (pkg.exports['./core']) {
     assert.equal(core.registerJQueryPlugin, undefined);
     assert.equal(coreCjs.registerJQueryPlugin, undefined);
     for (const file of [entry.import, entry.require]) {
-        const map = JSON.parse(readFileSync(join(root, file + '.map'), 'utf8'));
-        assert.ok(map.sources.every(source => !source.includes('/ui/') && !source.includes('CropperSlider')));
-        const code = readFileSync(join(root, file), 'utf8');
-        assert.doesNotMatch(code, /tool-zoom|vanilla-slider|registerJQueryPlugin/);
+        verifyCoreBundle(join(root, file));
     }
     const css = readFileSync(join(root, pkg.exports['./core.css']), 'utf8');
     assert.doesNotMatch(css, /\.toolbar|cropper-zoom-slider|mosaico-cropper-edit-trigger/);

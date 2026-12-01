@@ -8,11 +8,11 @@ export default defineConfig({
         sourcemap: true,
         minify: 'terser',
         lib: {
-            entry: { 'mosaico-cropper': resolve(__dirname, 'src/package.ts'), 'mosaico-cropper.core': resolve(__dirname, 'src/core.ts') },
+            entry: { 'mosaico-cropper': resolve(import.meta.dirname, 'src/package.ts'), 'mosaico-cropper.core': resolve(import.meta.dirname, 'src/core.ts') },
             formats: ['es', 'cjs'],
             fileName: (format, entry) => format === 'es' ? `${entry}.es.js` : `${entry}.cjs`
         },
-        rollupOptions: {
+        rolldownOptions: {
             output: {
                 exports: 'named'
             }
