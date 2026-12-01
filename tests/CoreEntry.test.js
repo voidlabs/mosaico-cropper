@@ -586,6 +586,34 @@ describe('Core-only entry', () => {
         expect(root.classList.contains('mosaico-cropper--view-mode')).toBe(true);
         expect(root.querySelector('button, input')).toBeNull();
     });
+    it('continues a handle drag from the height applied by cropHeight()', () => {
+        cropper.scale(1.5);
+        const frame = container.querySelector('.cropper-frame');
+        Object.defineProperty(frame, 'offsetHeight', { get: () => cropper.cropHeight() });
+        const top = () => container.querySelector('.outer-image-container').style.top;
+        const move = y => document.dispatchEvent(new MouseEvent('mousemove', { clientY: y }));
+        frame.querySelector('.clip-handle').dispatchEvent(new MouseEvent('mousedown', { clientY: 100 }));
+        move(110);
+        expect(cropper.cropHeight()).toBe(310);
+
+        cropper.cropHeight(360);
+        const resizedTop = top();
+        move(110);
+        expect(cropper.cropHeight()).toBe(360);
+        expect(top()).toBe(resizedTop);
+        move(111);
+        expect(cropper.cropHeight()).toBe(361);
+
+        cropper.cropHeight(1000);
+        expect(cropper.cropHeight()).toBe(900);
+        move(110);
+        expect(cropper.cropHeight()).toBe(899);
+        cropper.cropHeight(25);
+        move(111);
+        expect(cropper.cropHeight()).toBe(26);
+        document.dispatchEvent(new MouseEvent('mouseup'));
+    });
+
     it.each(['.outer-image-container', '.clip-handle'])('ends the active gesture on %s when editing finishes', selector => {
         cropper.updateOptions({ editable: false, autoClose: false });
         load();

@@ -22,25 +22,33 @@ export class CropperResizer extends CropperComponent {
         
         let startHeight: number, originalOuterTop: number, originalMethod: CropMethod, maxHeight: number;
         
-        // Event handler for resize start
-        const resizeStartHandler = (event: Event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            
-            startHeight = this.element.offsetHeight;
-            
-            rootEl.focus();
-            movingClassManager.addMovingClass('handle');
+        let anchorDeltaY: number, lastDeltaY: number, lastHeight: number;
+        const anchorResize = (height: number, deltaY: number) => {
+            startHeight = height;
+            anchorDeltaY = deltaY;
             originalOuterTop = cropModel.getContainerTop();
             originalMethod = cropModel.getCurrentComputedMethod();
             maxHeight = cropModel.getScaledImageSize().height;
         };
-        
-        // Event handler for resize move
+
+        const resizeStartHandler = (event: Event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            rootEl.focus();
+            movingClassManager.addMovingClass('handle');
+            lastDeltaY = 0;
+            lastHeight = cropModel.getCropHeight();
+            anchorResize(lastHeight, lastDeltaY);
+        };
+
         const resizeMoveHandler = (moveEvent: Event, _deltaX: number, deltaY: number) => {
-            const newHeight = Math.max(40, startHeight + deltaY);
-            
+            const height = cropModel.getCropHeight();
+            if (height !== lastHeight) anchorResize(height, lastDeltaY);
+            const minHeight = Math.min(40, startHeight);
+            const newHeight = Math.max(minHeight, startHeight + (deltaY - anchorDeltaY));
             cropModel.updateCropHeightInternal(originalMethod, newHeight, startHeight, originalOuterTop, maxHeight);
+            lastDeltaY = deltaY;
+            lastHeight = cropModel.getCropHeight();
             // Trigger cropheight event - backward compatibility with widget pattern
             if (widget && typeof widget._trigger === 'function') {
                 widget._trigger('cropheight', null, { value: cropModel.getCropHeight() });
