@@ -135,6 +135,19 @@ describe('Core-only entry', () => {
         expect(new URL(ImagePreloader.preload.mock.lastCall[0], image.baseURI).searchParams.get('url')).toBe('/full.jpg');
     });
 
+    it('ignores non-finite zooms and preserves the crop coordinates on apply', () => {
+        cropper.scale(1.5);
+        const snapshot = cropper.getZoomState();
+        for (const invalid of [NaN, Infinity, -Infinity]) {
+            expect(cropper.scale(invalid)).toBe(cropper);
+            expect(cropper.getZoomState()).toEqual(snapshot);
+        }
+        const onCrop = vi.fn();
+        image.addEventListener('mosaicocroppercrop', onCrop);
+        cropper.scale(1).finalizeCrop();
+        expect(onCrop.mock.lastCall[0].detail.data.crop).toMatchObject({ cropX: 200, cropY: 150 });
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);

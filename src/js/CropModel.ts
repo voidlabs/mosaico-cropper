@@ -166,6 +166,7 @@ export class CropModel {
     /** MODEL UPDATE METHODS **/
 
     updateScale(newScale: number, xp?: number, yp?: number) {
+        if (!Number.isFinite(newScale)) return false;
         const scaledSize = this.getScaledImageSize();
         if (xp == undefined) xp = (this.state.crop.width / 2 - this.state.container.left) / scaledSize.width;
         if (yp == undefined) yp = (this.state.crop.height / 2 - this.state.container.top) / scaledSize.height;
