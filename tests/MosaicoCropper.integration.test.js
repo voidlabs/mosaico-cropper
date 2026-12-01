@@ -87,7 +87,7 @@ describe('MosaicoCropper Integration Test', () => {
         const mouseDownEvent = new MouseEvent('mousedown', { clientX: 100, clientY: 100, bubbles: true });
         draggableEl.dispatchEvent(mouseDownEvent);
 
-        const mouseMoveEvent = new MouseEvent('mousemove', { clientX: 220, clientY: 100, bubbles: true });
+        const mouseMoveEvent = new MouseEvent('mousemove', { buttons: 1, clientX: 220, clientY: 100, bubbles: true });
         document.dispatchEvent(mouseMoveEvent);
 
         const mouseUpEvent = new MouseEvent('mouseup', {});

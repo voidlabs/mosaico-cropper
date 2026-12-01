@@ -59,7 +59,7 @@ describe('CropperComponents', () => {
         resize.initialize(mockCropModel, mockRootEl, mockMovingClassManager);
         for (const target of [frame, resize.handleElement]) {
             target.dispatchEvent(new MouseEvent('mousedown', { clientX: 10, clientY: 10 }));
-            document.dispatchEvent(new MouseEvent('mousemove', { clientX: 50, clientY: 50 }));
+            document.dispatchEvent(new MouseEvent('mousemove', { buttons: 1, clientX: 50, clientY: 50 }));
             document.dispatchEvent(new MouseEvent('mouseup'));
         }
         expect(mockCropModel.updateCropContainerPanZoom).toHaveBeenCalledWith(100 + 40 / sx, 50 + 40 / sy);
@@ -76,7 +76,7 @@ describe('CropperComponents', () => {
         const component = new Component(element);
         component.initialize(mockCropModel, mockRootEl, mockMovingClassManager);
         const target = component.handleElement ?? element;
-        const mouse = (target, type, button) => target.dispatchEvent(new MouseEvent(type, { button, cancelable: true }));
+        const mouse = (target, type, button) => target.dispatchEvent(new MouseEvent(type, { button, buttons: type === 'mousemove' ? 1 : 0, cancelable: true }));
         for (const button of [1, 2]) {
             expect(mouse(target, 'mousedown', button)).toBe(true);
             mouse(document, 'mousemove', 0);
@@ -147,7 +147,7 @@ describe('CropperComponents', () => {
             expect(mockMovingClassManager.addMovingClass).toHaveBeenCalledWith('drag');
             
             // Simulate mousemove (significant movement)
-            const mousemoveEvent = new MouseEvent('mousemove', { clientX: 150, clientY: 80 });
+            const mousemoveEvent = new MouseEvent('mousemove', { buttons: 1, clientX: 150, clientY: 80 });
             document.dispatchEvent(mousemoveEvent);
             
             expect(mockCropModel.updateCropContainerPanZoom).toHaveBeenCalled();

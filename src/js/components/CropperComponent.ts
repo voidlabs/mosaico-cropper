@@ -53,7 +53,12 @@ export class CropperComponent {
             const bounds = this.element.getBoundingClientRect();
             const localX = bounds.width && this.element.offsetWidth ? this.element.offsetWidth / bounds.width : 1;
             const localY = bounds.height && this.element.offsetHeight ? this.element.offsetHeight / bounds.height : 1;
+            const cancel = () => finish();
             const onMove = (event: Event) => {
+                if (!touch && ((event as MouseEvent).buttons & 1) === 0) {
+                    cancel();
+                    return;
+                }
                 const contact = finger && changedFinger(event);
                 if (finger && !contact) return;
                 const point = contact ? { x: contact.clientX, y: contact.clientY } : this.getEventCoords(event);
@@ -65,6 +70,7 @@ export class CropperComponent {
                 doc.removeEventListener(moveType, onMove);
                 doc.removeEventListener(endType, finish);
                 if (touch) doc.removeEventListener('touchcancel', finish);
+                else doc.defaultView?.removeEventListener('blur', cancel);
                 this.endGesture = undefined;
                 if (event?.cancelable) event.preventDefault();
                 this.interaction.mode = 'idle';
@@ -79,6 +85,7 @@ export class CropperComponent {
             doc.addEventListener(moveType, onMove, { passive: false });
             doc.addEventListener(endType, finish);
             if (touch) doc.addEventListener('touchcancel', finish);
+            else doc.defaultView?.addEventListener('blur', cancel);
             start(event);
         };
         this.listen(target, 'mousedown', begin);

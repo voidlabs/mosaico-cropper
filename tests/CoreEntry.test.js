@@ -348,7 +348,7 @@ describe('Core-only entry', () => {
         cropper.scale(401 / 800);
         const surface = container.querySelector('.outer-image-container');
         surface.dispatchEvent(new MouseEvent('mousedown', { clientX: 10, clientY: 10 }));
-        document.dispatchEvent(new MouseEvent('mousemove', { clientX: 0, clientY: 0 }));
+        document.dispatchEvent(new MouseEvent('mousemove', { buttons: 1, clientX: 0, clientY: 0 }));
         document.dispatchEvent(new MouseEvent('mouseup'));
         cropper.finalizeCrop();
         expect(onCrop.mock.lastCall[1].crop).toMatchObject({
@@ -436,7 +436,7 @@ describe('Core-only entry', () => {
         cropper.scale(0.507);
         const surface = container.querySelector('.outer-image-container');
         surface.dispatchEvent(new MouseEvent('mousedown', { clientX: 30, clientY: 20 }));
-        document.dispatchEvent(new MouseEvent('mousemove', { clientX: 0, clientY: 0 }));
+        document.dispatchEvent(new MouseEvent('mousemove', { buttons: 1, clientX: 0, clientY: 0 }));
         document.dispatchEvent(new MouseEvent('mouseup'));
         const first = save();
         expect(new URL(first).searchParams.get('params')).toBe('788,592,12,8,400,300');
@@ -458,7 +458,7 @@ describe('Core-only entry', () => {
             cropper = createMosaicoCropper(image, { autoClose: false });
             load();
             container.querySelector('.outer-image-container').dispatchEvent(new MouseEvent('mousedown'));
-            document.dispatchEvent(new MouseEvent('mousemove', { clientX: dx, clientY: dy }));
+            document.dispatchEvent(new MouseEvent('mousemove', { buttons: 1, clientX: dx, clientY: dy }));
             document.dispatchEvent(new MouseEvent('mouseup'));
             cropper.finalizeCrop();
             load();
@@ -477,7 +477,7 @@ describe('Core-only entry', () => {
             const target = gesture === 'drag' ? surface : root.querySelector('.clip-handle');
             if (wheelBeforeGesture) wheel();
             target.dispatchEvent(new MouseEvent('mousedown'));
-            document.dispatchEvent(new MouseEvent('mousemove', { clientX: 10, clientY: 10 }));
+            document.dispatchEvent(new MouseEvent('mousemove', { buttons: 1, clientX: 10, clientY: 10 }));
             const scale = cropper.scale();
             wheel();
             expect(cropper.scale()).toBeGreaterThan(scale);
@@ -542,7 +542,7 @@ describe('Core-only entry', () => {
         const height = cropper.cropHeight();
         for (const target of [surface, root.querySelector('.clip-handle')]) {
             target.dispatchEvent(new MouseEvent('mousedown'));
-            document.dispatchEvent(new MouseEvent('mousemove', { clientX: 20, clientY: 20 }));
+            document.dispatchEvent(new MouseEvent('mousemove', { buttons: 1, clientX: 20, clientY: 20 }));
             document.dispatchEvent(new MouseEvent('mouseup'));
             target.dispatchEvent(new MouseEvent('dblclick'));
         }
@@ -553,11 +553,33 @@ describe('Core-only entry', () => {
         expect(root.classList.contains('cropper-moving')).toBe(false);
     });
 
+    it.each(['.outer-image-container', '.clip-handle'])('recovers from a missed mouseup on %s', selector => {
+        cropper.scale(1.5);
+        const root = container.querySelector('.mo-cropper');
+        const target = root.querySelector(selector);
+        const geometry = () => [root.querySelector('.outer-image-container').style.left, cropper.cropHeight()];
+        const move = buttons => document.dispatchEvent(new MouseEvent('mousemove', { buttons, clientX: 20, clientY: 20 }));
+        for (const reason of ['blur', 'no buttons', 'secondary only']) {
+            const before = geometry();
+            target.dispatchEvent(new MouseEvent('mousedown'));
+            expect(root.classList.contains('cropper-moving')).toBe(true);
+            if (reason === 'blur') window.dispatchEvent(new Event('blur'));
+            else move(reason === 'no buttons' ? 0 : 2);
+            move(1);
+            expect(geometry()).toEqual(before);
+            expect(root.classList.contains('cropper-moving')).toBe(false);
+        }
+        target.dispatchEvent(new MouseEvent('mousedown'));
+        move(1);
+        expect(root.classList.contains('cropper-moving')).toBe(true);
+        document.dispatchEvent(new MouseEvent('mouseup'));
+    });
+
     it.each(['wheel', 'scale()', 'cropHeight()'])('continues a drag from the updated position after %s', source => {
         cropper.scale(1.5);
         const surface = container.querySelector('.outer-image-container');
         const position = () => [parseFloat(surface.style.left), parseFloat(surface.style.top)];
-        const move = (x, y) => document.dispatchEvent(new MouseEvent('mousemove', { clientX: x, clientY: y }));
+        const move = (x, y) => document.dispatchEvent(new MouseEvent('mousemove', { buttons: 1, clientX: x, clientY: y }));
         surface.dispatchEvent(new MouseEvent('mousedown', { clientX: 100, clientY: 100 }));
         move(120, 110);
         let x = 120, y = 110;
@@ -656,7 +678,7 @@ describe('Core-only entry', () => {
         const frame = container.querySelector('.cropper-frame');
         Object.defineProperty(frame, 'offsetHeight', { get: () => cropper.cropHeight() });
         const top = () => container.querySelector('.outer-image-container').style.top;
-        const move = y => document.dispatchEvent(new MouseEvent('mousemove', { clientY: y }));
+        const move = y => document.dispatchEvent(new MouseEvent('mousemove', { buttons: 1, clientY: y }));
         frame.querySelector('.clip-handle').dispatchEvent(new MouseEvent('mousedown', { clientY: 100 }));
         move(110);
         expect(cropper.cropHeight()).toBe(310);
@@ -684,7 +706,7 @@ describe('Core-only entry', () => {
         load();
         cropper.scale(1.5);
         const handle = container.querySelector('.clip-handle');
-        const move = y => document.dispatchEvent(new MouseEvent('mousemove', { clientY: y }));
+        const move = y => document.dispatchEvent(new MouseEvent('mousemove', { buttons: 1, clientY: y }));
         handle.dispatchEvent(new MouseEvent('mousedown', { clientY: 100 }));
         move(110);
         expect(cropper.cropHeight()).toBe(310);
@@ -712,7 +734,7 @@ describe('Core-only entry', () => {
         const surface = root.querySelector('.outer-image-container');
         Object.defineProperty(root.querySelector('.cropper-frame'), 'offsetHeight', { get: () => cropper.cropHeight() });
         const start = () => root.querySelector(selector).dispatchEvent(new MouseEvent('mousedown'));
-        const move = delta => document.dispatchEvent(new MouseEvent('mousemove', { clientX: delta, clientY: delta }));
+        const move = delta => document.dispatchEvent(new MouseEvent('mousemove', { buttons: 1, clientX: delta, clientY: delta }));
         const geometry = () => [surface.style.left, cropper.cropHeight()];
 
         start();
@@ -745,7 +767,7 @@ describe('Core-only entry', () => {
         const surface = root.querySelector('.outer-image-container');
         const left = parseFloat(surface.style.left);
         surface.dispatchEvent(new MouseEvent('mousedown', { clientX: 10 }));
-        document.dispatchEvent(new MouseEvent('mousemove', { clientX: 35 }));
+        document.dispatchEvent(new MouseEvent('mousemove', { buttons: 1, clientX: 35 }));
         document.dispatchEvent(new MouseEvent('mouseup'));
         expect(parseFloat(surface.style.left)).toBe(left + 25);
     });

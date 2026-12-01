@@ -108,13 +108,13 @@ describe('External toolbar public contract', () => {
         const surface = container.querySelector('.outer-image-container');
         const left = surface.style.left;
         surface.dispatchEvent(new MouseEvent('mousedown', { clientX: 100, clientY: 100 }));
-        document.dispatchEvent(new MouseEvent('mousemove', { clientX: 120, clientY: 100 }));
+        document.dispatchEvent(new MouseEvent('mousemove', { buttons: 1, clientX: 120, clientY: 100 }));
         document.dispatchEvent(new MouseEvent('mouseup'));
         expect(surface.style.left).not.toBe(left);
         const frame = container.querySelector('.cropper-frame');
         Object.defineProperty(frame, 'offsetHeight', { value: 300 });
         container.querySelector('.clip-handle').dispatchEvent(new MouseEvent('mousedown', { clientY: 300 }));
-        document.dispatchEvent(new MouseEvent('mousemove', { clientY: 450 }));
+        document.dispatchEvent(new MouseEvent('mousemove', { buttons: 1, clientY: 450 }));
         document.dispatchEvent(new MouseEvent('mouseup'));
         await flush();
         expect(cropper.cropHeight()).toBe(450);
@@ -165,7 +165,7 @@ describe('External toolbar public contract', () => {
         surface.dispatchEvent(new MouseEvent('mousedown', { clientX: 100, clientY: 100 }));
         cropper.scale(1); cropper.destroy();
         const previous = surface.style.cssText;
-        document.dispatchEvent(new MouseEvent('mousemove', { clientX: 150, clientY: 100 }));
+        document.dispatchEvent(new MouseEvent('mousemove', { buttons: 1, clientX: 150, clientY: 100 }));
         await flush();
         expect(surface.style.cssText).toBe(previous);
         expect(changes).not.toHaveBeenCalled();
