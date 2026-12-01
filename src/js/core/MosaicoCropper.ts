@@ -13,6 +13,24 @@ import { CropperResizer } from '../components/CropperResizer.js';
 // Importa template e helper ottimizzati
 import { CROPPER_TEMPLATE, createElementFromTemplate } from '../templates/CropperTemplate.js';
 
+const containerUsers = new WeakMap<Element, { count: number; addedClass: boolean }>();
+
+function retainContainer(container: Element) {
+    let users = containerUsers.get(container);
+    if (!users) {
+        users = { count: 0, addedClass: !container.classList.contains('cropper-cropping') };
+        containerUsers.set(container, users);
+        if (users.addedClass) container.classList.add('cropper-cropping');
+    }
+    users.count++;
+    return () => {
+        if (--users.count === 0) {
+            if (users.addedClass) container.classList.remove('cropper-cropping');
+            containerUsers.delete(container);
+        }
+    };
+}
+
 // The main function is now exported and no longer requires jQuery
 export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions = {}, widget: CropperWidget | null = null, uiFactory?: CropperUIFactory): CropperInstance | null {
     // Validate input element
@@ -141,7 +159,7 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
 
     function initialize() {
         // Use native classList instead of jQuery addClass
-    	if (containerEl) containerEl.classList.add("cropper-cropping");
+        if (containerEl) releaseContainer = retainContainer(containerEl);
 
         if (options.autoClose !== false) {
             // Use native addEventListener instead of jQuery focusout
@@ -272,7 +290,7 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
         resizer?.destroy();
         draggable?.destroy();
         movingClassManager.destroy();
-        if (containerEl) containerEl.classList.remove("cropper-cropping");
+        releaseContainer?.();
 
         // Use native remove instead of jQuery
         if (rootEl.parentNode) {
@@ -328,6 +346,7 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
     let originalImageSize: Size;
 
 
+    let releaseContainer: (() => void) | undefined;
     let containerEl: Element | null = null;
     if (typeof options.containerSelector !== 'undefined') {
         // Use native querySelector instead of jQuery

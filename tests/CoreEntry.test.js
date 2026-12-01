@@ -164,6 +164,29 @@ describe('Core-only entry', () => {
         expect(onCrop.mock.lastCall[1].crop).toMatchObject({ method: 'resizecrop', offsetX: x, offsetY: y });
     });
 
+    it('releases the shared class only after its last initialized cropper closes', () => {
+        container.id = 'shared-container';
+        const options = { containerSelector: '#shared-container', autoClose: false };
+        cropper.updateOptions(options);
+        load();
+        const secondImage = image.cloneNode();
+        container.append(secondImage);
+        const pending = createMosaicoCropper(secondImage, options);
+        pending.destroy();
+        expect(container.classList.contains('cropper-cropping')).toBe(true);
+        const second = createMosaicoCropper(secondImage, options);
+        load();
+        cropper.destroy();
+        expect(container.classList.contains('cropper-cropping')).toBe(true);
+        second.destroy();
+        expect(container.classList.contains('cropper-cropping')).toBe(false);
+        container.classList.add('cropper-cropping');
+        cropper = createMosaicoCropper(image, options);
+        load();
+        cropper.destroy();
+        expect(container.classList.contains('cropper-cropping')).toBe(true);
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);
