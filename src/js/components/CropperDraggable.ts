@@ -18,14 +18,14 @@ export class CropperDraggable extends CropperComponent {
     }
     
     initialize(cropModel: CropModel, rootEl: HTMLElement, movingClassManager: MovingClassManager) {
-        let drag: { left: number; top: number; deltaX: number; deltaY: number; scale: number } | undefined;
+        let drag: { left: number; top: number; deltaX: number; deltaY: number } | undefined;
 
+        let applyingPan = false;
         cropModel.on('containerPositionChanged', ({ left, top }) => {
-            if (!drag || drag.scale === cropModel.getScale()) return;
-            // Keep the last pointer position anchored to the settled, constrained zoom.
+            if (!drag || applyingPan) return;
+            // Keep the last pointer position anchored to the position applied by another operation.
             drag.left = left - drag.deltaX;
             drag.top = top - drag.deltaY;
-            drag.scale = cropModel.getScale();
         });
         
         // Event handler for drag start
@@ -36,7 +36,7 @@ export class CropperDraggable extends CropperComponent {
             
             drag = {
                 left: cropModel.getContainerLeft(), top: cropModel.getContainerTop(),
-                deltaX: 0, deltaY: 0, scale: cropModel.getScale()
+                deltaX: 0, deltaY: 0
             };
             
             rootEl.focus();
@@ -51,7 +51,12 @@ export class CropperDraggable extends CropperComponent {
                 this.hasDragged = true;
             }
             
-            cropModel.updateCropContainerPanZoom(Math.round(drag.left + deltaX), Math.round(drag.top + deltaY));
+            applyingPan = true;
+            try {
+                cropModel.updateCropContainerPanZoom(Math.round(drag.left + deltaX), Math.round(drag.top + deltaY));
+            } finally {
+                applyingPan = false;
+            }
             moveEvent.preventDefault();
         };
         

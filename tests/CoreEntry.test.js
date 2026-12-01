@@ -553,7 +553,7 @@ describe('Core-only entry', () => {
         expect(root.classList.contains('cropper-moving')).toBe(false);
     });
 
-    it.each(['wheel', 'scale()'])('continues a drag from the zoomed position after %s', source => {
+    it.each(['wheel', 'scale()', 'cropHeight()'])('continues a drag from the updated position after %s', source => {
         cropper.scale(1.5);
         const surface = container.querySelector('.outer-image-container');
         const position = () => [parseFloat(surface.style.left), parseFloat(surface.style.top)];
@@ -567,6 +567,8 @@ describe('Core-only entry', () => {
                 const wheel = new WheelEvent('wheel', { deltaY, shiftKey: true });
                 Object.defineProperties(wheel, { offsetX: { value: 250 }, offsetY: { value: 150 } });
                 surface.dispatchEvent(wheel);
+            } else if (source === 'cropHeight()') {
+                cropper.cropHeight(deltaY < 0 ? 360 : 320);
             } else {
                 cropper.scale(deltaY < 0 ? 1.8 : 1.2);
             }
