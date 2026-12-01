@@ -274,6 +274,7 @@ export class CropModel {
     }
 
     updateCropHeightInternal(method: CropMethod, newHeight: number, origHeight: number, originalOuterTop: number, maxHeight: number) {
+        if (!Number.isFinite(newHeight) || Math.round(newHeight) < 1) return;
         // Containment. An alternative to "containment" would be auto-zooming when reaching the maxHeight (but de-zooming would be counter-intuitive)
         if (!this.options.autoZoom && newHeight > maxHeight) newHeight = maxHeight;
 

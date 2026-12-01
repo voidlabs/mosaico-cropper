@@ -231,7 +231,7 @@ $('#image').mosaicoCropper('scale', 1.5);
 // Get crop height
 var height = $('#image').mosaicoCropper('cropHeight');
 
-// Set crop height  
+// Set crop height in pixels (invalid values leave the crop unchanged)
 $('#image').mosaicoCropper('cropHeight', 400);
 
 // Destroy the cropper

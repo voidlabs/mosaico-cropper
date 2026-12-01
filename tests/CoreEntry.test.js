@@ -104,6 +104,19 @@ describe('Core-only entry', () => {
         expect(onCrop.mock.lastCall[1].crop).toMatchObject({ width: expectedWidth, height: expectedHeight });
     });
 
+    it('rejects invalid crop heights without changing geometry and accepts one pixel', () => {
+        cropper.scale(1.5);
+        const zoom = cropper.getZoomState();
+        const height = cropper.cropHeight();
+        for (const invalid of [-10, 0, 0.49, NaN, Infinity, -Infinity]) {
+            expect(cropper.cropHeight(invalid)).toBe(cropper);
+            expect(cropper.cropHeight()).toBe(height);
+            expect(cropper.getZoomState()).toEqual(zoom);
+        }
+        cropper.cropHeight(0.5);
+        expect(cropper.cropHeight()).toBe(1);
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);
