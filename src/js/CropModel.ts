@@ -348,8 +348,8 @@ export class CropModel {
             newScale = this.processedOptions.resizeWidth / this.originalImageSize.width;
             newCropHeight = this.processedOptions.height;
             newWidth = this.processedOptions.width;
-            newLeft = -this.processedOptions.offsetX!;
-            newTop = -this.processedOptions.offsetY!;
+            newLeft = -(this.processedOptions.offsetX ?? 0);
+            newTop = -(this.processedOptions.offsetY ?? 0);
         } else if (typeof this.options.cropX2 !== 'undefined' || typeof this.options.cropWidth !== 'undefined') {
             // cropresize
             // TODO error reporting for missing mandatory parameters.

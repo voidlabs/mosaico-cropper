@@ -148,6 +148,22 @@ describe('Core-only entry', () => {
         expect(onCrop.mock.lastCall[0].detail.data.crop).toMatchObject({ cropX: 200, cropY: 150 });
     });
 
+    it.each([
+        [{}, 0, 0],
+        [{ offsetX: 40 }, 40, 0],
+        [{ offsetY: 30 }, 0, 30]
+    ])('defaults only missing resizecrop offsets for %j', (offsets, x, y) => {
+        cropper.destroy();
+        const onCrop = vi.fn();
+        cropper = createMosaicoCropper(image, createTestOptions({
+            resizeWidth: 800, resizeHeight: 600, ...offsets, onCrop, autoClose: false,
+            urlAdapter: { fromSrc: () => ({ urlOriginal: image.src }), toSrc: c => `/img?x=${c.offsetX}&y=${c.offsetY}` }
+        }));
+        load();
+        cropper.finalizeCrop();
+        expect(onCrop.mock.lastCall[1].crop).toMatchObject({ method: 'resizecrop', offsetX: x, offsetY: y });
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);
