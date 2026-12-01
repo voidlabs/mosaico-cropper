@@ -451,6 +451,21 @@ describe('Core-only entry', () => {
         expect(new URL(edited).searchParams.get('params').split(',').slice(0, 2)).toEqual(['400', '300']);
     });
 
+    it('translates a reopened crop between opposite edges without resizing it', () => {
+        cropper.destroy();
+        image.src = '/img?method=cropresize&params=788,592,12,8,400,300&url=%2Fphoto.jpg';
+        for (const [dx, dy, x, y] of [[100, 0, 0, 8], [0, 100, 0, 0], [-100, -100, 12, 8]]) {
+            cropper = createMosaicoCropper(image, { autoClose: false });
+            load();
+            container.querySelector('.outer-image-container').dispatchEvent(new MouseEvent('mousedown'));
+            document.dispatchEvent(new MouseEvent('mousemove', { clientX: dx, clientY: dy }));
+            document.dispatchEvent(new MouseEvent('mouseup'));
+            cropper.finalizeCrop();
+            load();
+            expect(new URL(image.src).searchParams.get('params')).toBe(`788,592,${x},${y},400,300`);
+        }
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);

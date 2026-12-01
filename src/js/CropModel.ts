@@ -3,11 +3,12 @@ interface ModelEvents { scaleChanged: { scale: number; scaledSize: Size }; minSc
 /**
  * CropModel - Gestisce lo stato del modello di cropping separato dalla UI
  */
-// Convert pixel boundaries on the rounded resize canvas back to source pixels.
-function sourceInterval(offset: number, length: number, resized: number, original: number) {
-    const start = Math.max(0, Math.min(original - 1, Math.round(offset * original / resized)));
-    const end = Math.min(original, Math.max(start + 1, Math.round((offset + length) * original / resized)));
-    return { start, length: end - start };
+// Round the extent independently of the position so panning only translates the crop.
+function sourceInterval(offset: number, length: number, resized: number, original: number,
+                        extent = Math.max(1, Math.min(original, Math.round(length * original / resized)))) {
+    const travel = resized - length;
+    const start = travel > 0 ? Math.round(offset / travel * (original - extent)) : 0;
+    return { start, length: extent };
 }
 
 export class CropModel {
@@ -256,6 +257,10 @@ export class CropModel {
         if (newLeft !== undefined) {
             newLeft = this.checkRange(newLeft, this.state.crop.width - scaledSize.width, 0);
             if (this.state.container.left !== newLeft) {
+                if (this.restoredCrop) {
+                    this.restoredCrop.cropX = sourceInterval(-newLeft, this.state.crop.width, scaledSize.width,
+                        this.originalImageSize.width, this.restoredCrop.cropWidth).start;
+                }
                 this.state.container.left = newLeft;
                 changed = true;
             }
@@ -264,13 +269,16 @@ export class CropModel {
         if (newTop !== undefined) {
             newTop = this.checkRange(newTop, this.state.crop.height - scaledSize.height, 0);
             if (this.state.container.top !== newTop) {
+                if (this.restoredCrop) {
+                    this.restoredCrop.cropY = sourceInterval(-newTop, this.state.crop.height, scaledSize.height,
+                        this.originalImageSize.height, this.restoredCrop.cropHeight).start;
+                }
                 this.state.container.top = newTop;
                 changed = true;
             }
         }
 
         if (changed) {
-            this.restoredCrop = undefined;
             this.emit('containerPositionChanged', {
                 left: this.state.container.left,
                 top: this.state.container.top

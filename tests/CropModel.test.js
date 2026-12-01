@@ -261,6 +261,15 @@ describe('CropModel', () => {
             });
         });
 
+        it('keeps the source extent constant while panning at fractional zoom', () => {
+            cropModel.updateCropperFrameSize(300, 400);
+            cropModel.updateScale(0.73);
+            for (const offset of [0, 1, 2, 10, 1000]) {
+                cropModel.updateCropContainerPanZoom(-offset, -offset);
+                expect(cropModel.getCurrentComputedSizes()).toMatchObject({ cropWidth: 548, cropHeight: 411 });
+            }
+        });
+
         it('should constrain container position within bounds', () => {
             const mockCallback = vi.fn();
             cropModel.on('containerPositionChanged', mockCallback);
