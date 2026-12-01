@@ -255,7 +255,7 @@ $('#image').on('mosaicocroppercropheight', function(event) {
 });
 ```
 
-The `mosaicocroppercrop` event fires after the final URL has been generated and before it is preloaded and applied to the original image. It is also available as an `onCrop(event, data)` option callback.
+The `mosaicocroppercrop` event fires after the final URL has been generated and before it is preloaded and applied to the original image. It is also available as an `onCrop(event, data)` option callback. If URL generation or final preload fails, `onCroperror(event, { error })` and the `mosaicocroppercroperror` event report the failure. The editor retains the crop so the user can retry.
 
 ## Accessibility
 
@@ -360,7 +360,8 @@ const cropper = createMosaicoCropper('#image', {
   onCrop(event, { url }) {
     controls.disabled = true;
     console.log('Generated crop URL:', url);
-  }
+  },
+  onCroperror() { controls.disabled = false; }
 });
 const fit = () => cropper.fit();
 const scale = () => cropper.scale(Number(zoom.value));

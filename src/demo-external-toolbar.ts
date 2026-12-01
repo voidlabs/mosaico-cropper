@@ -46,6 +46,10 @@ function sync(state: ZoomState) {
     zoom.value = String(state.scale);
     value.value = `${Math.round(state.scale * 100)}%`;
 }
+function applied() {
+    start.disabled = false;
+    start.focus();
+}
 start.addEventListener('click', () => {
     cropper?.destroy();
     photo.src = original.src;
@@ -64,7 +68,12 @@ start.addEventListener('click', () => {
             photo.height = data.crop.height;
             controls.disabled = true;
             status.textContent = `Applied ${data.crop.width} × ${data.crop.height} crop.`;
-            photo.addEventListener('load', () => { start.disabled = false; start.focus(); }, { once: true });
+            photo.addEventListener('load', applied, { once: true });
+        },
+        onCroperror() {
+            photo.removeEventListener('load', applied);
+            controls.disabled = false;
+            status.textContent = 'Could not apply the crop. Try again.';
         }
     });
 });

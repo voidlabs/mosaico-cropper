@@ -230,57 +230,33 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
         return cropModel.getCurrentComputedSizes();
     }
 
-    function updateOriginalImageSrc(done: () => void, fail: () => void) { // n
-        try {
-            const res = getCurrentComputedSizes();
-            const url = urlAdapterToSrc(options.urlAdapter!, options, res);
+    function updateAndDispose() {
+        if (closing || disposing || !cropModel) return;
+        closing = true;
 
-            // Let hosts persist or otherwise consume the generated URL before
-            // the asynchronous preload applies it to the original image.
-            if (widget && typeof widget._trigger === 'function') {
-                widget._trigger('crop', null, { url, crop: res });
-            }
+        function failed(error: unknown) {
+            if (disposing) return;
+            rootEl.classList.remove('cropper-loading');
+            rootEl.classList.add('cropper-has-changes');
+            closing = false;
+            widget?._trigger('croperror', null, { error });
+        }
+
+        try {
+            const crop = getCurrentComputedSizes();
+            const url = urlAdapterToSrc(options.urlAdapter!, options, crop);
+            widget?._trigger('crop', null, { url, crop });
             if (disposing) return;
 
-            // Use native classList instead of jQuery addClass/removeClass
-            rootEl.classList.add("cropper-loading");
-
-            ImagePreloader.preload(url, function(img, src) {
+            rootEl.classList.add('cropper-loading');
+            rootEl.classList.remove('cropper-has-changes');
+            ImagePreloader.preload(url, (_img, src) => {
                 if (disposing) return;
-                // Use native setAttribute instead of jQuery attr
                 imgEl.setAttribute('src', src);
-                // not needed, as we're going to remove the whole element.
-                rootEl.classList.remove("cropper-loading");
-                done();
-            }, function(src, err) {
-                if (disposing) return;
-                rootEl.classList.remove("cropper-loading");
-                rootEl.classList.add("cropper-has-changes");
-                fail();
-            });
-
-            rootEl.classList.remove("cropper-has-changes");
-
-            if (options.imgLoadingClass) {
-                imgEl.classList.remove(options.imgLoadingClass);
-            }
+                dispose();
+            }, (_src, error) => failed(error));
         } catch (error) {
-            console.error("Failed generating final URL", error);
-            // if something gone wrong, call fail callback.
-            fail();
-        }
-    }
-
-    function updateAndDispose() {
-        if (!closing && !disposing) {
-            closing = true;
-            
-            updateOriginalImageSrc(function() {
-                dispose();
-            }, function() { 
-                dispose();
-                closing = false;
-            });
+            failed(error);
         }
     }
 

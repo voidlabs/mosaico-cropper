@@ -36,6 +36,28 @@ describe('Core-only entry', () => {
         cropper.finalizeCrop(); load();
         expect(container.querySelector('.mo-cropper')).toBeNull();
     });
+    it('preserves the crop after a failed apply and accepts a retry', () => {
+        const original = image.src;
+        const crops = vi.fn();
+        const errors = vi.fn();
+        image.addEventListener('mosaicocroppercrop', crops);
+        image.addEventListener('mosaicocroppercroperror', errors);
+        cropper.scale(1.5).finalizeCrop();
+        const [url, , fail] = ImagePreloader.preload.mock.lastCall;
+        fail(url, new Event('error'));
+        expect(errors).toHaveBeenCalledOnce();
+        expect(image.src).toBe(original);
+        expect(getMosaicoCropper(image)).toBe(cropper);
+        expect(cropper.scale()).toBe(1.5);
+        expect(container.querySelector('.cropper-has-changes')).toBeTruthy();
+        expect(container.querySelector('.cropper-loading')).toBeNull();
+        cropper.finalizeCrop();
+        load();
+        expect(crops).toHaveBeenCalledTimes(2);
+        expect(image.getAttribute('src')).toBe(url);
+        expect(getMosaicoCropper(image)).toBeNull();
+    });
+
     it('supports startEdit/finishEdit with externally owned controls', () => {
         cropper.updateOptions({ editable: false, editTrigger: 'none' }); load();
         const root = container.querySelector('.mo-cropper');

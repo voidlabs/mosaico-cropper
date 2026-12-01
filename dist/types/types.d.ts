@@ -45,6 +45,9 @@ export interface CropperEventMap {
         url: string;
         crop: CropResult;
     };
+    croperror: {
+        error: unknown;
+    };
     cropheight: {
         value: number;
     };
@@ -86,6 +89,7 @@ export interface CropperOptions {
     onCropperready?: CropperCallback<null>;
     onZoomchange?: CropperCallback<ZoomState>;
     onCrop?: CropperCallback<CropperEventMap['crop']>;
+    onCroperror?: CropperCallback<CropperEventMap['croperror']>;
     onCropheight?: CropperCallback<CropperEventMap['cropheight']>;
 }
 export interface CropperWidget {
@@ -132,6 +136,7 @@ declare global {
         mosaicocroppercropperready: CropperEvent<null>;
         mosaicocropperzoomchange: CropperEvent<ZoomState>;
         mosaicocroppercrop: CropperEvent<CropperEventMap['crop']>;
+        mosaicocroppercroperror: CropperEvent<CropperEventMap['croperror']>;
         mosaicocroppercropheight: CropperEvent<CropperEventMap['cropheight']>;
     }
 }
