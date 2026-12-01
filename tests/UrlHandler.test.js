@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { describe, it, expect, vi } from 'vitest';
 import { urlAdapterFromSrc, urlAdapterToSrc } from '../src/js/utils/UrlHandler.ts';
 import { createMockUrlAdapter } from './utils/testHelpers.js';
@@ -17,6 +19,28 @@ describe('url-adapters', () => {
     urlPrefix: 'https://proxy.example.com/img',
     urlPostfix: ''
   };
+
+  it.each([
+    ['### Custom URL Adapter Configuration', 'https://your-image-service.com/crop'],
+    ['**Advanced Configuration:**', 'https://cdn.example.com/transform']
+  ])('round-trips the adapter in the README section %s', (heading, endpoint) => {
+    const readme = readFileSync('README.md', 'utf8');
+    const snippet = readme.split(heading)[1].split('```javascript')[1].split('```')[0];
+    let adapter;
+    runInNewContext(snippet, { $: () => ({ mosaicoCropper: options => { adapter = options.urlAdapter; } }) });
+    const src = 'https://images.example.org/photo.jpg?a=1&b=2#detail';
+    const options = {};
+    expect(urlAdapterFromSrc(adapter, options, src)).toBeNull();
+    const crop = { method: 'cropresize', width: 400, height: 300, cropX: 20, cropY: 30, cropWidth: 200, cropHeight: 150 };
+    const generated = urlAdapterToSrc(adapter, options, crop);
+    expect(generated).toBe(endpoint + '/20,30,200,150/400x300/' + encodeURIComponent(src));
+    const decoded = urlAdapterFromSrc(adapter, {}, generated);
+    expect(decoded).toMatchObject({
+      urlOriginal: src, method: 'cropresize', cropX: '20', cropY: '30',
+      cropWidth: '200', cropHeight: '150', width: '400', height: '300'
+    });
+    expect(urlAdapterToSrc(adapter, decoded, { ...decoded })).toBe(generated);
+  });
 
   describe('urlAdapterFromSrc', () => {
     it('should parse a resize URL correctly', () => {

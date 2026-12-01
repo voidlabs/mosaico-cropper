@@ -165,14 +165,9 @@ A `fromSrc` pattern map derives its parser from method-specific string templates
 ```javascript
 $('#my-image').mosaicoCropper({
   urlAdapter: {
-    // Pattern for parsing existing URLs (string or object with method-specific patterns)
-    fromSrc: "{urlPrefix}/crop/{width}x{height}/{urlOriginal}",
-    
-    // Template for generating new URLs (string or object with method-specific templates)
-    toSrc: "{urlPrefix}/crop/{width}x{height}/{urlOriginal}",
-    
-    // Default prefix for URLs that don't match the fromSrc pattern
-    defaultPrefix: "https://your-image-service.com/"
+    fromSrc: "{urlPrefix:https?://[^/]+}/crop/{cropX},{cropY},{cropWidth},{cropHeight}/{width}x{height}/{encodedUrlOriginal}",
+    toSrc: "{urlPrefix}/crop/{cropX},{cropY},{cropWidth},{cropHeight}/{width}x{height}/{encodedUrlOriginal}",
+    defaultPrefix: "https://your-image-service.com"
   }
 });
 ```
@@ -198,9 +193,9 @@ $('#image').mosaicoCropper({
   containerSelector: '.image-container',
   imgLoadingClass: 'loading',
   urlAdapter: {
-    fromSrc: "{urlPrefix}/transform/{width}x{height}/{urlOriginal}",
-    toSrc: "{urlPrefix}/transform/{width}x{height}/{urlOriginal}",
-    defaultPrefix: "https://cdn.example.com/"
+    fromSrc: "{urlPrefix:https?://[^/]+}/transform/{cropX},{cropY},{cropWidth},{cropHeight}/{width}x{height}/{encodedUrlOriginal}",
+    toSrc: "{urlPrefix}/transform/{cropX},{cropY},{cropWidth},{cropHeight}/{width}x{height}/{encodedUrlOriginal}",
+    defaultPrefix: "https://cdn.example.com"
   }
 });
 ```
