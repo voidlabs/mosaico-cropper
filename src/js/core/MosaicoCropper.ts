@@ -160,23 +160,46 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
         draggable.initialize(cropModel, rootEl, movingClassManager);
     }
 
+    const clickToEdit = options.editable === false && options.editTrigger === 'click';
+    let returnFocus: HTMLElement | null = null;
+    let spacePressed = false;
+
     function enableEditing() {
-        if (interaction.mode === 'view') interaction.mode = 'idle';
+        if (disposing) return;
+        if (interaction.mode === 'view') {
+            const active = ownerDocument.activeElement;
+            if (clickToEdit) returnFocus = rootEl;
+            else if (isHTMLElement(active) && active !== ownerDocument.body) returnFocus = active;
+            interaction.mode = 'idle';
+            spacePressed = false;
+            if (clickToEdit) {
+                rootEl.tabIndex = -1;
+                rootEl.removeAttribute('role');
+                rootEl.removeAttribute('aria-label');
+            }
+        }
         if (!cropModel) return;
         initializeEditingComponents();
-        // Show the editing UI
         rootEl.classList.remove('mosaico-cropper--view-mode');
-        if (zoomReady) rootEl.focus();
+        if (zoomReady) rootEl.focus({ preventScroll: true });
     }
 
-    function disableEditing() {
+    function disableEditing(restoreFocus = false) {
+        const trigger = restoreFocus && rootEl.contains(ownerDocument.activeElement) ? returnFocus : null;
+        returnFocus = null;
         draggable?.cancelGesture();
         resizer?.cancelGesture();
         movingClassManager.removeMovingClass();
         movingClassManager.setClickSelected(false);
         interaction.mode = 'view';
-        // Hide the editing UI
+        if (clickToEdit) {
+            rootEl.tabIndex = 0;
+            rootEl.setAttribute('role', 'button');
+            const name = imgEl.getAttribute('aria-label') || imgEl.alt;
+            rootEl.setAttribute('aria-label', name ? `Edit crop: ${name}` : 'Edit crop');
+        }
         rootEl.classList.add('mosaico-cropper--view-mode');
+        if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     }
 
     function initialize() {
@@ -363,13 +386,40 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
         imageCropContainerEl = rootEl.querySelector<HTMLElement>(".outer-image-container")!;
     let originalInlineDisplay: { value: string; priority: string } | undefined;
 
-    // Add a click listener to the frame to handle the 'click' trigger mode
-    cropperFrameEl.addEventListener('click', () => {
-        if (interaction.mode === 'view' && options.editable === false && options.editTrigger === 'click') {
-            enableEditing();
-        }
-    });
-    
+    if (clickToEdit) {
+        // Check the mode before a toolbar click can finish editing and bubble back up.
+        rootEl.addEventListener('click', () => {
+            if (interaction.mode === 'view') enableEditing();
+        }, true);
+        rootEl.addEventListener('keydown', event => {
+            if (interaction.mode !== 'view' || event.target !== rootEl || event.defaultPrevented || event.isComposing) return;
+            if (event.key === ' ') {
+                event.preventDefault();
+                if (!event.repeat) spacePressed = true;
+            } else if (event.key === 'Enter' && !event.repeat) {
+                event.preventDefault();
+                enableEditing();
+            }
+        });
+        rootEl.addEventListener('keyup', event => {
+            if (spacePressed && event.key === ' ' && event.target === rootEl) {
+                event.preventDefault();
+                enableEditing();
+            }
+        });
+        rootEl.addEventListener('blur', () => { spacePressed = false; });
+    }
+
+    if (options.editable === false) {
+        rootEl.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && interaction.mode !== 'view' && !event.defaultPrevented && !event.isComposing) {
+                event.preventDefault();
+                event.stopPropagation();
+                disableEditing(true);
+            }
+        });
+    }
+
     let disposing = false;
     let pendingApply: ((error: unknown) => void) | undefined;
     let loadingClassAdded = false;
@@ -402,7 +452,7 @@ export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions,
             zoomListeners.add(listener);
             return () => { zoomListeners.delete(listener); };
         },
-        finishEdit: function() { if (options.editable === false) disableEditing(); },
+        finishEdit: function() { if (options.editable === false) disableEditing(true); },
         getZoomState: getZoomState,
         getScale: function() { return getCropModel().getScale(); },
         updateScale: function(value: number, xp?: number, yp?: number) { return getCropModel().updateScale(value, xp, yp); },

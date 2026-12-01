@@ -762,6 +762,87 @@ describe('Core-only entry', () => {
         expect(getMosaicoCropper(image)).toBeNull();
     });
 
+    it.each(['Enter', ' '])('activates the named click trigger with %j and restores it after Apply', key => {
+        cropper.destroy();
+        image.alt = 'Mountain lake';
+        cropper = createFull(image, { editable: false, editTrigger: 'click' });
+        load();
+        const root = container.querySelector('.mo-cropper');
+        const apply = root.querySelector('.tool-crop');
+        expect(root.tabIndex).toBe(0);
+        expect(root.getAttribute('role')).toBe('button');
+        expect(root.getAttribute('aria-label')).toContain(image.alt);
+        root.focus();
+        const down = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+        root.dispatchEvent(down);
+        expect(down.defaultPrevented).toBe(true);
+        if (key === ' ') {
+            expect(root.tabIndex).toBe(0);
+            root.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
+        }
+        expect(root.tabIndex).toBe(-1);
+        expect(root.hasAttribute('role')).toBe(false);
+        apply.focus();
+        apply.click();
+        expect(root.tabIndex).toBe(0);
+        expect(document.activeElement).toBe(root);
+        expect(root.classList.contains('mosaico-cropper--view-mode')).toBe(true);
+    });
+
+    it('cancels a pending Space on blur and leaves external focus alone on autoClose', () => {
+        cropper.updateOptions({ editable: false, editTrigger: 'click', autoClose: true });
+        load();
+        const root = container.querySelector('.mo-cropper');
+        const other = document.createElement('button');
+        container.append(other);
+        root.focus();
+        root.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+        other.focus();
+        root.focus();
+        root.dispatchEvent(new KeyboardEvent('keyup', { key: ' ' }));
+        expect(root.tabIndex).toBe(0);
+        root.click();
+        expect(root.tabIndex).toBe(-1);
+        other.focus();
+        expect(root.tabIndex).toBe(0);
+        expect(document.activeElement).toBe(other);
+    });
+
+    it('can leave a core editor without a toolbar or autoClose using Escape', () => {
+        cropper.updateOptions({ editable: false, editTrigger: 'click', toolbar: false, autoClose: false });
+        load();
+        const root = container.querySelector('.mo-cropper');
+        const onCrop = vi.fn();
+        image.addEventListener('mosaicocroppercrop', onCrop);
+        root.focus();
+        root.click();
+        cropper.scale(1.5);
+        const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+        root.dispatchEvent(escape);
+        expect(escape.defaultPrevented).toBe(true);
+        expect(root.tabIndex).toBe(0);
+        expect(document.activeElement).toBe(root);
+        expect(cropper.scale()).toBe(1.5);
+        expect(onCrop).not.toHaveBeenCalled();
+    });
+
+    it.each(['button', 'none'])('returns keyboard focus to the %s mode opener on finishEdit', editTrigger => {
+        cropper.destroy();
+        cropper = createFull(image, { editable: false, editTrigger });
+        load();
+        const root = container.querySelector('.mo-cropper');
+        const opener = editTrigger === 'button' ? root.querySelector('.mosaico-cropper-edit-trigger') : document.createElement('button');
+        if (editTrigger === 'none') container.append(opener);
+        expect(root.tabIndex).toBe(-1);
+        opener.focus();
+        if (editTrigger === 'button') opener.click();
+        else cropper.startEdit();
+        root.querySelector('.tool-crop').focus();
+        cropper.finishEdit();
+        expect(document.activeElement).toBe(opener);
+        expect(root.tabIndex).toBe(-1);
+    });
+
     it('supports startEdit/finishEdit with externally owned controls', () => {
         cropper.updateOptions({ editable: false, editTrigger: 'none' }); load();
         const root = container.querySelector('.mo-cropper');

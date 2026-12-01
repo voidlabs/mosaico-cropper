@@ -52,7 +52,7 @@
     }
 
     // States - toolbar behavior during movement
-    &.cropper-moving:not(.cropper-moving-slide):not(.cropper-moving-wheel) .toolbar {
+    &.cropper-moving:not(.cropper-moving-slide):not(.cropper-moving-wheel) .toolbar:not(:focus-within) {
         pointer-events: none;
         opacity: 0.1;
         bottom: -40px;

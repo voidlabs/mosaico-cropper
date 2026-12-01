@@ -396,7 +396,9 @@ wheel synchronization, focus, keyboard controls, fit and confirmation without an
 
 ### Built-in controls
 
-Toolbar actions and the view-mode edit trigger are native buttons with accessible names. The zoom control is a labelled range input and supports its standard keyboard controls. The edit trigger remains keyboard-focusable when hidden and is revealed on focus; it is also visible on devices without hover support.
+With `editable: false` and `editTrigger: 'click'`, Tab focuses the image. Enter or Space opens the editor, including with the core entry. Apply or Escape returns to the image. Escape also works without a toolbar and leaves the current crop available for further editing. Moving focus outside with `autoClose: true` leaves focus on the destination. With `editTrigger: 'none'`, the host supplies the control for entering edit mode.
+
+Toolbar actions and the pencil edit trigger are native buttons with accessible names. The zoom control is a labelled range input and supports its standard keyboard controls. The edit trigger remains keyboard-focusable when hidden and is revealed on focus; it is also visible on devices without hover support.
 
 ## Performance Benefits
 
