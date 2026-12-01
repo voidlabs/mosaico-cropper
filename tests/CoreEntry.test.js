@@ -490,7 +490,7 @@ describe('Core-only entry', () => {
         }
     });
 
-    it('continues a drag from the zoomed position after each wheel event', () => {
+    it.each(['wheel', 'scale()'])('continues a drag from the zoomed position after %s', source => {
         cropper.scale(1.5);
         const surface = container.querySelector('.outer-image-container');
         const position = () => [parseFloat(surface.style.left), parseFloat(surface.style.top)];
@@ -500,9 +500,13 @@ describe('Core-only entry', () => {
         let x = 120, y = 110;
         for (const deltaY of [-100, 100]) {
             const before = position();
-            const wheel = new WheelEvent('wheel', { deltaY, shiftKey: true });
-            Object.defineProperties(wheel, { offsetX: { value: 250 }, offsetY: { value: 150 } });
-            surface.dispatchEvent(wheel);
+            if (source === 'wheel') {
+                const wheel = new WheelEvent('wheel', { deltaY, shiftKey: true });
+                Object.defineProperties(wheel, { offsetX: { value: 250 }, offsetY: { value: 150 } });
+                surface.dispatchEvent(wheel);
+            } else {
+                cropper.scale(deltaY < 0 ? 1.8 : 1.2);
+            }
             const zoomed = position();
             expect(zoomed).not.toEqual(before);
             move(x, y);

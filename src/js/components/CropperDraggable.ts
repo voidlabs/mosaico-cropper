@@ -18,7 +18,15 @@ export class CropperDraggable extends CropperComponent {
     }
     
     initialize(cropModel: CropModel, rootEl: HTMLElement, movingClassManager: MovingClassManager) {
-        let drag: { left: number; top: number; deltaX: number; deltaY: number } | undefined;
+        let drag: { left: number; top: number; deltaX: number; deltaY: number; scale: number } | undefined;
+
+        cropModel.on('containerPositionChanged', ({ left, top }) => {
+            if (!drag || drag.scale === cropModel.getScale()) return;
+            // Keep the last pointer position anchored to the settled, constrained zoom.
+            drag.left = left - drag.deltaX;
+            drag.top = top - drag.deltaY;
+            drag.scale = cropModel.getScale();
+        });
         
         // Event handler for drag start
         const dragStartHandler = (event: Event) => {
@@ -26,7 +34,10 @@ export class CropperDraggable extends CropperComponent {
             clearTimeout(this.dragReset);
             this.hasDragged = false;
             
-            drag = { left: cropModel.getContainerLeft(), top: cropModel.getContainerTop(), deltaX: 0, deltaY: 0 };
+            drag = {
+                left: cropModel.getContainerLeft(), top: cropModel.getContainerTop(),
+                deltaX: 0, deltaY: 0, scale: cropModel.getScale()
+            };
             
             rootEl.focus();
             if (movingClassManager.isMoving) movingClassManager.removeMovingClass();
@@ -74,11 +85,7 @@ export class CropperDraggable extends CropperComponent {
                 const yp = (event.offsetY || 0) / scaledSize.height;
                 
                 const newScale = delta > 0 ? cropModel.getScale() * 1.1 : cropModel.getScale() / 1.1;
-                if (cropModel.updateScale(newScale, xp, yp) && drag) {
-                    // Gesture deltas still refer to the original pointer-down position.
-                    drag.left = cropModel.getContainerLeft() - drag.deltaX;
-                    drag.top = cropModel.getContainerTop() - drag.deltaY;
-                }
+                cropModel.updateScale(newScale, xp, yp);
             }
             
             event.preventDefault();
