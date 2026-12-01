@@ -288,6 +288,21 @@ describe('Core-only entry', () => {
         }
     });
 
+    it.each([
+        [undefined, '/img'],
+        ['/custom-image-service', '/custom-image-service'],
+        ['', '']
+    ])('uses the configured prefix on fallback (%j)', (urlPrefix, expected) => {
+        cropper.destroy();
+        image.src = '/preview.jpg';
+        cropper = createMosaicoCropper(image, { autoClose: false, urlPrefix, urlOriginal: '/full.jpg' });
+        load();
+        cropper.finalizeCrop();
+        const [url] = ImagePreloader.preload.mock.lastCall;
+        expect(url.split('?')[0]).toBe(expected);
+        expect(new URL(url, image.baseURI).searchParams.get('url')).toBe('/full.jpg');
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);

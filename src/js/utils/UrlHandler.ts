@@ -119,9 +119,10 @@ export class UrlHandler {
         const urlAdapterResult = fromSrc(src);
 
         if (!urlAdapterResult) {
-            if (this.options.defaultPrefix !== undefined) {
+            const prefix = urlData.urlPrefix ?? this.options.defaultPrefix;
+            if (prefix !== undefined) {
                 urlData.urlOriginal ||= src;
-                urlData.urlPrefix = this.options.defaultPrefix;
+                urlData.urlPrefix = prefix;
                 urlData.urlPostfix = src;
             } else {
                 // TODO handle bad parameters, log it and fails the initialization!
