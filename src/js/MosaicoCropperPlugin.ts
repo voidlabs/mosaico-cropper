@@ -1,5 +1,5 @@
 import { MosaicoCropperPlugin as CorePlugin, getMosaicoCropper } from './core/MosaicoCropperPlugin.js';
-import { mosaicoCropper } from './MosaicoCropper.js';
+import { createBuiltInControls } from './ui/BuiltInControls.js';
 import type { CropperOptions, JQueryLike, JQueryCollectionLike } from '../types.js';
 export { getMosaicoCropper };
 
@@ -8,7 +8,7 @@ export class MosaicoCropperPlugin extends CorePlugin {
     constructor(element: HTMLImageElement | string, options: CropperOptions = {}) {
         super(element, { toolbar: true, ...options });
     }
-    protected static createInstance = mosaicoCropper;
+    protected static uiFactory = createBuiltInControls;
 }
 export function createMosaicoCropper(element: HTMLImageElement | string, options: CropperOptions = {}) {
     return getMosaicoCropper(element)?.updateOptions(options) ?? new MosaicoCropperPlugin(element, options);

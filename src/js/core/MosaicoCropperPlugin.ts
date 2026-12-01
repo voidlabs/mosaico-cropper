@@ -1,4 +1,4 @@
-import type { CropperOptions, CropperInstance, CropperEventMap, CropperEvent, CropperCallback } from '../../types.js';
+import type { CropperOptions, CropperInstance, CropperEventMap, CropperEvent, CropperCallback, CropperUIFactory } from '../../types.js';
 /**
  * MosaicoCropperPlugin - Native plugin system to replace jQuery UI Widget
  * 
@@ -6,7 +6,7 @@ import type { CropperOptions, CropperInstance, CropperEventMap, CropperEvent, Cr
  * but can optionally integrate with it for backward compatibility.
  */
 
-import { mosaicoCropper } from './MosaicoCropper.js';
+import { prepareCropper } from './MosaicoCropper.js';
 import { elementDataStore } from '../utils/MinimalDomUtils.js';
 
 /**
@@ -14,7 +14,7 @@ import { elementDataStore } from '../utils/MinimalDomUtils.js';
  * Replaces jQuery UI Widget Factory pattern with modern ES6 class
  */
 export class MosaicoCropperPlugin {
-    protected static createInstance = mosaicoCropper;
+    protected static uiFactory?: CropperUIFactory;
     element: HTMLImageElement | null;
     options: CropperOptions | null;
     instance: CropperInstance | null;
@@ -51,19 +51,18 @@ export class MosaicoCropperPlugin {
      * Initialize the cropper instance
      * @private
      */
-    _init() {
-        if (this.instance) {
-            this.instance.dispose(true);
-        }
-        
-        // Create cropper instance without jQuery dependency
-        this.instance = this._createInstance();
-        this.isInitialized = true;
-    }
-    
-    protected _createInstance(): CropperInstance | null {
+    _init(options = this.options!) {
         const pluginClass = this.constructor as typeof MosaicoCropperPlugin;
-        return pluginClass.createInstance(this.element!, this.options!, this);
+        const mount = prepareCropper(this.element!, options, this, pluginClass.uiFactory);
+        this.instance?.dispose(true);
+        this.options = options;
+        try {
+            this.instance = mount();
+            this.isInitialized = this.instance !== null;
+        } catch (error) {
+            this.destroy();
+            throw error;
+        }
     }
 
     /** Subscribe without DOM listeners; returns an unsubscribe function. */
@@ -143,13 +142,7 @@ export class MosaicoCropperPlugin {
         );
         
         if (hasChanged) {
-            Object.assign(this.options!, newOptions);
-            try {
-                this._init();
-            } catch (error) {
-                this.destroy();
-                throw error;
-            }
+            this._init({ ...this.options, ...newOptions });
         }
         
         return this;

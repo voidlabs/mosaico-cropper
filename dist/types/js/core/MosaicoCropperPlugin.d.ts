@@ -1,17 +1,10 @@
-import type { CropperOptions, CropperInstance, CropperEventMap } from '../../types.js';
-/**
- * MosaicoCropperPlugin - Native plugin system to replace jQuery UI Widget
- *
- * This module provides a native JavaScript plugin system that doesn't require jQuery
- * but can optionally integrate with it for backward compatibility.
- */
-import { mosaicoCropper } from './MosaicoCropper.js';
+import type { CropperOptions, CropperInstance, CropperEventMap, CropperUIFactory } from '../../types.js';
 /**
  * Native MosaicoCropper Plugin Class
  * Replaces jQuery UI Widget Factory pattern with modern ES6 class
  */
 export declare class MosaicoCropperPlugin {
-    protected static createInstance: typeof mosaicoCropper;
+    protected static uiFactory?: CropperUIFactory;
     element: HTMLImageElement | null;
     options: CropperOptions | null;
     instance: CropperInstance | null;
@@ -21,8 +14,7 @@ export declare class MosaicoCropperPlugin {
      * Initialize the cropper instance
      * @private
      */
-    _init(): void;
-    protected _createInstance(): CropperInstance | null;
+    _init(options?: CropperOptions): void;
     /** Subscribe without DOM listeners; returns an unsubscribe function. */
     onZoomChange(listener: (state: import('../../types.js').ZoomState) => void): () => void;
     /** Return to view mode without finalizing or destroying the cropper. */

@@ -187,6 +187,25 @@ describe('Core-only entry', () => {
         expect(container.classList.contains('cropper-cropping')).toBe(true);
     });
 
+    it.each([
+        { containerSelector: '[' },
+        { imgLoadingClass: 'two classes' },
+        { urlAdapter: 'unknown' },
+        { urlOriginal: 'https://[', urlAdapter: { defaultPrefix: '/img', fromSrc: () => null, toSrc: '/img' } }
+    ])('keeps the active editor when configuration preparation fails', invalid => {
+        cropper.scale(1.5);
+        const root = container.querySelector('.mo-cropper');
+        const options = cropper.getOptions();
+        expect(() => createMosaicoCropper(image, invalid)).toThrow();
+        expect(getMosaicoCropper(image)).toBe(cropper);
+        expect(container.querySelector('.mo-cropper')).toBe(root);
+        expect(cropper.getOptions()).toEqual(options);
+        expect(cropper.scale()).toBe(1.5);
+        cropper.finalizeCrop();
+        load();
+        expect(getMosaicoCropper(image)).toBeNull();
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);

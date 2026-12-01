@@ -33,10 +33,15 @@ function retainContainer(container: Element) {
 
 // The main function is now exported and no longer requires jQuery
 export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions = {}, widget: CropperWidget | null = null, uiFactory?: CropperUIFactory): CropperInstance | null {
+    return prepareCropper(imgEl, options, widget, uiFactory)();
+}
+
+/** Resolve configuration and build the detached surface before replacing a live editor. */
+export function prepareCropper(imgEl: HTMLImageElement, options: CropperOptions, widget: CropperWidget | null, uiFactory?: CropperUIFactory): () => CropperInstance | null {
     // Validate input element
     if (!imgEl || !(imgEl instanceof HTMLElement)) {
         console.error('mosaicoCropper requires a valid HTMLElement as first parameter');
-        return null;
+        return () => null;
     }
     
     // Default mosaico URL adapter configuration
@@ -471,20 +476,25 @@ export function mosaicoCropper(imgEl: HTMLImageElement, options: CropperOptions 
         initialize();
     }
 
-    try {
-        imgEl.parentNode!.insertBefore(rootEl, imgEl);
-        if (options.imgLoadingClass) {
-            imgEl.classList.add(options.imgLoadingClass);
-            loadingClassAdded = true;
-        }
-        ImagePreloader.preload(fullOriginalImgUrl, originalLoaded, () => {
-            if (!disposing) setTimeout(dispose);
-        });
-    } catch (error) {
-        dispose(true);
-        throw error;
+    if (options.imgLoadingClass && /[\t\n\f\r ]/.test(options.imgLoadingClass)) {
+        throw new TypeError('imgLoadingClass must be a single CSS class');
     }
 
-    return api;
+    return () => {
+        try {
+            imgEl.parentNode!.insertBefore(rootEl, imgEl);
+            if (options.imgLoadingClass) {
+                imgEl.classList.add(options.imgLoadingClass);
+                loadingClassAdded = true;
+            }
+            ImagePreloader.preload(fullOriginalImgUrl, originalLoaded, () => {
+                if (!disposing) setTimeout(dispose);
+            });
+        } catch (error) {
+            dispose(true);
+            throw error;
+        }
 
+        return api;
+    };
 }
