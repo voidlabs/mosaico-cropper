@@ -71,27 +71,20 @@ export class CropperDraggable extends CropperComponent {
         // Event handler for wheel zoom
         const wheelHandler: EventListener = input => {
             const event = input as WheelEvent;
-            if (this.shiftWheel && !event.shiftKey) return true;
-            
-            const delta = -event.deltaY || 0;
+            if (event.deltaY === 0 || (this.shiftWheel && !event.shiftKey)) return;
+
             rootEl.focus();
-            
-            if (delta !== 0) {
-                if (this.interaction.mode === 'idle') {
-                    movingClassManager.addMovingClass('wheel');
-                    movingClassManager.setAutoRemoveTimeout(500);
-                }
-                
-                const scaledSize = cropModel.getScaledImageSize();
-                const xp = (event.offsetX || 0) / scaledSize.width;
-                const yp = (event.offsetY || 0) / scaledSize.height;
-                
-                const newScale = delta > 0 ? cropModel.getScale() * 1.1 : cropModel.getScale() / 1.1;
-                cropModel.updateScale(newScale, xp, yp);
+            if (this.interaction.mode === 'idle') {
+                movingClassManager.addMovingClass('wheel');
+                movingClassManager.setAutoRemoveTimeout(500);
             }
-            
+
+            const scaledSize = cropModel.getScaledImageSize();
+            const xp = (event.offsetX || 0) / scaledSize.width;
+            const yp = (event.offsetY || 0) / scaledSize.height;
+            const scale = cropModel.getScale();
+            cropModel.updateScale(event.deltaY < 0 ? scale * 1.1 : scale / 1.1, xp, yp);
             event.preventDefault();
-            return false;
         };
         
         // Event handler for double-click auto-resize

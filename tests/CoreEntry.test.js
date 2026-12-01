@@ -593,6 +593,28 @@ describe('Core-only entry', () => {
         expect(root.classList.contains('cropper-moving')).toBe(false);
     });
 
+    it.each(['idle', 'drag', 'handle'])('leaves horizontal wheel scrolling to the browser during %s', mode => {
+        cropper.scale(1);
+        const root = container.querySelector('.mo-cropper');
+        const surface = root.querySelector('.outer-image-container');
+        if (mode !== 'idle') {
+            const target = mode === 'drag' ? surface : root.querySelector('.clip-handle');
+            target.dispatchEvent(new MouseEvent('mousedown'));
+        }
+        const focus = vi.spyOn(root, 'focus');
+        const before = root.className;
+        const horizontal = new WheelEvent('wheel', { deltaX: 120, deltaY: 0, bubbles: true, cancelable: true });
+        expect(surface.dispatchEvent(horizontal)).toBe(true);
+        expect(focus).not.toHaveBeenCalled();
+        expect(root.className).toBe(before);
+        expect(cropper.scale()).toBe(1);
+
+        const diagonal = new WheelEvent('wheel', { deltaX: 120, deltaY: -10, cancelable: true });
+        expect(surface.dispatchEvent(diagonal)).toBe(false);
+        expect(cropper.scale()).toBeGreaterThan(1);
+        document.dispatchEvent(new MouseEvent('mouseup'));
+    });
+
     it.each(['wheel', 'scale()', 'cropHeight()'])('continues a drag from the updated position after %s', source => {
         cropper.scale(1.5);
         const surface = container.querySelector('.outer-image-container');
