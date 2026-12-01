@@ -3,6 +3,13 @@ interface ModelEvents { scaleChanged: { scale: number; scaledSize: Size }; minSc
 /**
  * CropModel - Gestisce lo stato del modello di cropping separato dalla UI
  */
+// Convert pixel boundaries on the rounded resize canvas back to source pixels.
+function sourceInterval(offset: number, length: number, resized: number, original: number) {
+    const start = Math.max(0, Math.min(original - 1, Math.round(offset * original / resized)));
+    const end = Math.min(original, Math.max(start + 1, Math.round((offset + length) * original / resized)));
+    return { start, length: end - start };
+}
+
 export class CropModel {
     state: { container: Position; crop: Size; scale: number; minScale: number };
     originalImageSize: Size;
@@ -157,6 +164,14 @@ export class CropModel {
             _scale: scale
         };
 
+        if (res.method === 'resizecrop') {
+            const x = sourceInterval(l, this.state.crop.width, width, this.originalImageSize.width);
+            const y = sourceInterval(t, this.state.crop.height, height, this.originalImageSize.height);
+            res.cropX = x.start;
+            res.cropY = y.start;
+            res.cropWidth = x.length;
+            res.cropHeight = y.length;
+        }
         res.cropX2 = res.cropX + res.cropWidth;
         res.cropY2 = res.cropY + res.cropHeight;
 

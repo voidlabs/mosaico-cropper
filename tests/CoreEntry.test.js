@@ -206,6 +206,22 @@ describe('Core-only entry', () => {
         expect(getMosaicoCropper(image)).toBeNull();
     });
 
+    it.each([
+        [800, 40, 30, '400,300,40,30,400,300'],
+        [401, 1, 1, '798,598,2,2,400,300'],
+        [533, 0, 100, '600,450,0,150,400,300']
+    ])('applies resizecrop via the default Mosaico adapter at width %i', (resizeWidth, offsetX, offsetY, params) => {
+        cropper.destroy();
+        cropper = createMosaicoCropper(image, { autoClose: false, resizeWidth, offsetX, offsetY });
+        load();
+        cropper.finalizeCrop();
+        const url = new URL(ImagePreloader.preload.mock.lastCall[0], image.baseURI);
+        expect(url.searchParams.get('method')).toBe('cropresize');
+        expect(url.searchParams.get('params')).toBe(params);
+        load();
+        expect(image.src).toBe(url.href);
+    });
+
     it('supports bidirectional zoom, fit and finalization through public API', async () => {
         const updates = vi.fn();
         const unsubscribe = cropper.onZoomChange(updates);

@@ -13,9 +13,6 @@ interface ModelEvents {
         reason: string;
     };
 }
-/**
- * CropModel - Gestisce lo stato del modello di cropping separato dalla UI
- */
 export declare class CropModel {
     state: {
         container: Position;

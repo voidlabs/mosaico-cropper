@@ -159,12 +159,13 @@ export class UrlHandler {
 
         let toSrc = this.options.toSrc;
         if (typeof toSrc == 'object') {
-            for (let i = methods.indexOf(res.method); i < methods.length; i++) {
-                if (typeof toSrc[methods[i]] !== 'undefined') {
-                    toSrc = toSrc[methods[i]]!;
-                    // console.log("Using method "+methods[i]+" for original method "+res.method+":", toSrc);
-                    break;
-                }
+            const toSrcMap = toSrc;
+            const method = methods.slice(methods.indexOf(res.method)).find(method => toSrcMap[method] !== undefined);
+            if (method) {
+                toSrc = toSrcMap[method]!;
+            } else if (res.method === 'resizecrop' && toSrcMap.cropresize !== undefined) {
+                toSrc = toSrcMap.cropresize;
+                res = { ...res, method: 'cropresize' };
             }
         }
         if (typeof toSrc == 'string') {
